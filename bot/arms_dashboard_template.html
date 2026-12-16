@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Daily RSI Bot — 5-Arm Live Comparison Dashboard</title>
+  <title>Daily RSI Bot — Multi-Arm Live Comparison Dashboard</title>
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
@@ -12,7 +12,7 @@
     <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-4 border-b border-[var(--border)]">
       <div>
         <div class="flex items-center gap-2 flex-wrap">
-          <h1 class="text-lg sm:text-xl font-semibold text-[var(--foreground)]">Daily RSI Bot — 5-Arm Live Tracker</h1>
+          <h1 class="text-lg sm:text-xl font-semibold text-[var(--foreground)]">Daily RSI Bot — Multi-Arm Live Tracker</h1>
           <span id="modeBadge" class="text-xs px-2 py-0.5 rounded-full border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] font-medium"></span>
         </div>
         <p id="subInfo" class="text-xs text-[var(--muted-foreground)] mt-1"></p>
@@ -23,8 +23,8 @@
     <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div>
-          <h2 class="text-sm font-semibold text-[var(--foreground)]">All 5 Arms — Cumulative Equity Over Time</h2>
-          <p class="text-xs text-[var(--muted-foreground)]">Hover to compare daily equity across aggressiveness levels</p>
+          <h2 class="text-sm font-semibold text-[var(--foreground)]">All Arms — Cumulative Equity Over Time</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">Hover to compare daily equity across floor/ceiling variants</p>
         </div>
         <div id="chartLegend" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs"></div>
       </div>

@@ -103,11 +103,12 @@ class ArmConfig:
 
 def default_arms() -> list[ArmConfig]:
     return [
-        ArmConfig("conservative", "Conservative (25 / 75)", 25.0, 75.0, "Deepest oversold dips only, patient exits"),
-        ArmConfig("moderate", "Moderate (30 / 70)", 30.0, 70.0, "Classic textbook daily RSI thresholds"),
-        ArmConfig("balanced", "Balanced (35 / 65)", 35.0, 65.0, "Index-tuned pullbacks for broad ETFs"),
-        ArmConfig("growth", "Growth (40 / 65)", 40.0, 65.0, "Active dip buyer on shallow uptrend pullbacks"),
-        ArmConfig("aggressive", "Aggressive (45 / 60)", 45.0, 60.0, "High-frequency swing entries and quick exits"),
+        ArmConfig("floor40_ceil60", "Floor 40 / Ceil 60", 40.0, 60.0, "Buy RSI <= 40, quick exit at RSI >= 60"),
+        ArmConfig("floor40_ceil70", "Floor 40 / Ceil 70", 40.0, 70.0, "Buy RSI <= 40, balanced exit at RSI >= 70"),
+        ArmConfig("floor40_ceil80", "Floor 40 / Ceil 80", 40.0, 80.0, "Buy RSI <= 40, let winners run to RSI >= 80"),
+        ArmConfig("floor45_ceil60", "Floor 45 / Ceil 60", 45.0, 60.0, "Active buy RSI <= 45, quick exit at RSI >= 60"),
+        ArmConfig("floor45_ceil70", "Floor 45 / Ceil 70", 45.0, 70.0, "Active buy RSI <= 45, balanced exit at RSI >= 70"),
+        ArmConfig("floor45_ceil80", "Floor 45 / Ceil 80", 45.0, 80.0, "Active buy RSI <= 45, let winners run to RSI >= 80"),
     ]
 
 
