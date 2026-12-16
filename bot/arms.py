@@ -1,45 +1,25 @@
-"""Multi-arm daily runner: executes 5 aggressiveness arms in parallel with isolated persistent portfolios."""
+"""Multi-arm daily runner backed by a single persistent JSON file (data/portfolio_state.json)."""
 
 from __future__ import annotations
 
 import logging
+import uuid
 from dataclasses import dataclass, replace
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pandas as pd
 
-from bot.backtest import fetch_yfinance_bars
 from bot.broker import AlpacaBroker, MarketClock
-from bot.config import ArmConfig, BotConfig, LoggingConfig
+from bot.config import ArmConfig, BotConfig
 from bot.dashboard import export_arms_dashboard
 from bot.paper_broker import LocalPaperBroker
-from bot.runner import DailyBotRunner, ExecutedAction
+from bot.risk import RiskManager
+from bot.runner import ExecutedAction
+from bot.store import DEFAULT_STORE_PATH, JsonPortfolioStore
+from bot.strategy import DailyRSIStrategy, SignalAction, TradeSignal
 
 logger = logging.getLogger(__name__)
-
-
-class _SharedBarsPaperBroker(LocalPaperBroker):
-    """LocalPaperBroker backed by a single shared market-data fetch and clock across all arms."""
-
-    def __init__(
-        self,
-        ledger_path: str | Path,
-        shared_bars: dict[str, pd.DataFrame],
-        shared_clock: MarketClock,
-        initial_cash: float = 100_000.0,
-    ) -> None:
-        super().__init__(ledger_path=ledger_path, initial_cash=initial_cash)
-        self._shared_bars = shared_bars
-        self._shared_clock = shared_clock
-        for sym, df in shared_bars.items():
-            if not df.empty:
-                self.set_price(sym, float(df["close"].iloc[-1]))
-
-    def get_clock(self) -> MarketClock:
-        return self._shared_clock
-
-    def get_daily_bars(self, symbols: list[str], lookback_days: int = 350) -> dict[str, pd.DataFrame]:
-        return {s: self._shared_bars.get(s, pd.DataFrame()) for s in symbols}
 
 
 @dataclass
@@ -69,9 +49,177 @@ def _fetch_shared_clock_and_bars(
     return clock, bars
 
 
+def _run_single_arm(
+    arm: ArmConfig,
+    arm_rec: dict,
+    config: BotConfig,
+    shared_bars: dict[str, pd.DataFrame],
+    today_str: str,
+    dry_run: bool,
+) -> ArmRunSummary:
+    arm_strategy = replace(
+        config.strategy,
+        mode=arm.mode or config.strategy.mode,
+        rsi_oversold=arm.rsi_oversold,
+        rsi_overbought=arm.rsi_overbought,
+    )
+    strategy = DailyRSIStrategy(arm_strategy)
+    risk = RiskManager(config.risk)
+
+    cash = float(arm_rec["cash"])
+    holdings: dict[str, dict] = {k: dict(v) for k, v in arm_rec.get("holdings", {}).items()}
+    actions: list[ExecutedAction] = []
+    buy_candidates: list[TradeSignal] = []
+
+    # Phase 1: Evaluate all symbols, update peak prices, and process SELLs first
+    for symbol in config.symbols:
+        bars = shared_bars.get(symbol, pd.DataFrame())
+        has_pos = symbol in holdings
+        signal = strategy.evaluate(symbol, bars, has_open_position=has_pos)
+
+        if has_pos:
+            h = holdings[symbol]
+            current_price = signal.price if signal.price > 0 else float(h.get("last_price", h["avg_entry_price"]))
+            h["last_price"] = round(current_price, 4)
+            h["peak_price"] = round(max(float(h.get("peak_price", h["avg_entry_price"])), current_price), 4)
+            h["unrealized_pl"] = round((current_price - float(h["avg_entry_price"])) * float(h["qty"]), 2)
+
+            risk_check = risk.check_exit_rules(
+                entry_price=float(h["avg_entry_price"]),
+                current_price=current_price,
+                highest_price_since_entry=float(h["peak_price"]),
+            )
+            if risk_check.should_exit or signal.action == SignalAction.SELL:
+                reason = risk_check.reason if risk_check.should_exit else signal.reason
+                qty = float(h["qty"])
+                order_id = "DRY_RUN" if dry_run else f"ARM-SELL-{uuid.uuid4().hex[:8]}"
+                action = ExecutedAction(
+                    symbol=symbol,
+                    side="SELL",
+                    qty=qty,
+                    price=current_price,
+                    rsi=signal.rsi,
+                    reason=reason,
+                    order_id=order_id,
+                    dry_run=dry_run,
+                )
+                actions.append(action)
+                cash += qty * current_price
+                del holdings[symbol]
+        elif signal.action == SignalAction.BUY:
+            buy_candidates.append(signal)
+
+    # Mark-to-market equity before opening new positions
+    invested_pre = sum(float(h["qty"]) * float(h["last_price"]) for h in holdings.values())
+    equity_pre = cash + invested_pre
+
+    # Phase 2: Rank BUY candidates and open new positions within risk limits
+    buy_candidates.sort(key=lambda s: s.priority_score, reverse=True)
+    for signal in buy_candidates:
+        if not risk.can_open_new_position(len(holdings)):
+            break
+        qty = risk.calculate_order_quantity(equity=equity_pre, available_cash=cash, price=signal.price)
+        if qty <= 0:
+            continue
+        cost = qty * signal.price
+        if cost > cash + 1e-6:
+            continue
+        order_id = "DRY_RUN" if dry_run else f"ARM-BUY-{uuid.uuid4().hex[:8]}"
+        action = ExecutedAction(
+            symbol=signal.symbol,
+            side="BUY",
+            qty=qty,
+            price=signal.price,
+            rsi=signal.rsi,
+            reason=signal.reason,
+            order_id=order_id,
+            dry_run=dry_run,
+        )
+        actions.append(action)
+        cash -= cost
+        holdings[signal.symbol] = {
+            "symbol": signal.symbol,
+            "qty": qty,
+            "avg_entry_price": round(signal.price, 4),
+            "entry_date": today_str,
+            "peak_price": round(signal.price, 4),
+            "last_price": round(signal.price, 4),
+            "unrealized_pl": 0.0,
+        }
+
+    # Phase 3: Compute end-of-day portfolio metrics and update arm_rec in memory
+    invested = sum(float(h["qty"]) * float(h["last_price"]) for h in holdings.values())
+    unrealized_pl = sum(float(h.get("unrealized_pl", 0.0)) for h in holdings.values())
+    equity = cash + invested
+
+    if not dry_run:
+        initial_eq = float(arm_rec.get("initial_equity") or equity)
+        peak_eq = max(float(arm_rec.get("peak_equity") or initial_eq), equity, initial_eq)
+        cum_return_pct = ((equity / initial_eq) - 1.0) * 100.0 if initial_eq > 0 else 0.0
+        drawdown_pct = ((equity / peak_eq) - 1.0) * 100.0 if peak_eq > 0 else 0.0
+
+        history: list[dict] = list(arm_rec.get("equity_history", []))
+        prev_eq = initial_eq
+        for row in reversed(history):
+            if row["date"] != today_str:
+                prev_eq = float(row["equity"])
+                break
+        daily_pl = equity - prev_eq
+        daily_ret_pct = (daily_pl / prev_eq * 100.0) if prev_eq > 0 else 0.0
+
+        snapshot = {
+            "date": today_str,
+            "equity": round(equity, 2),
+            "cash": round(cash, 2),
+            "invested": round(invested, 2),
+            "unrealized_pl": round(unrealized_pl, 2),
+            "daily_pl": round(daily_pl, 2),
+            "daily_return_pct": round(daily_ret_pct, 3),
+            "cum_return_pct": round(cum_return_pct, 3),
+            "drawdown_pct": round(drawdown_pct, 3),
+            "open_positions": len(holdings),
+            "orders_today": len(actions),
+            "holdings": sorted(holdings.keys()),
+        }
+
+        by_date = {r["date"]: r for r in history}
+        by_date[today_str] = snapshot
+        arm_rec["equity_history"] = [by_date[d] for d in sorted(by_date.keys())]
+        arm_rec["cash"] = round(cash, 2)
+        arm_rec["peak_equity"] = round(peak_eq, 2)
+        arm_rec["last_run_date"] = today_str
+        arm_rec["holdings"] = {k: holdings[k] for k in sorted(holdings.keys())}
+
+        trades_list: list[dict] = list(arm_rec.get("trades", []))
+        now_iso = datetime.now(timezone.utc).isoformat()
+        for a in actions:
+            trades_list.append(
+                {
+                    "timestamp_utc": now_iso,
+                    "date": today_str,
+                    "symbol": a.symbol,
+                    "side": a.side,
+                    "qty": a.qty,
+                    "price": round(a.price, 4),
+                    "rsi": round(a.rsi, 2) if pd.notna(a.rsi) else None,
+                    "order_id": a.order_id,
+                    "reason": a.reason,
+                }
+            )
+        arm_rec["trades"] = trades_list
+
+    return ArmRunSummary(
+        arm=arm,
+        actions=actions,
+        equity=equity,
+        cash=cash,
+        open_positions=len(holdings),
+    )
+
+
 def run_all_arms(
     config: BotConfig,
-    arms_root: str | Path = "logs/arms",
+    store_path: str | Path = DEFAULT_STORE_PATH,
     live_dashboard_path: str | Path | None = "reports/live_dashboard.html",
     initial_cash: float = 100_000.0,
     dry_run: bool = False,
@@ -81,9 +229,7 @@ def run_all_arms(
     bars_override: dict[str, pd.DataFrame] | None = None,
     clock_override: MarketClock | None = None,
 ) -> list[ArmRunSummary]:
-    """Execute one daily cycle across all configured aggressiveness arms with isolated persistent state."""
-    root = Path(arms_root)
-
+    """Execute one daily cycle across all 5 aggressiveness arms, persisted in one JSON file."""
     if clock_override is not None and bars_override is not None:
         clock, shared_bars = clock_override, bars_override
     else:
@@ -93,39 +239,12 @@ def run_all_arms(
         logger.info("US market is closed (next open: %s). Skipping all %d arms.", clock.next_open, len(config.arms))
         return []
 
+    today_str = trading_date_override or clock.timestamp.date().isoformat()
+    store = JsonPortfolioStore(store_path)
+    data = store.load(config, initial_cash=initial_cash)
+
     summaries: list[ArmRunSummary] = []
-
     for arm in config.arms:
-        arm_dir = root / arm.name
-        arm_strategy = replace(
-            config.strategy,
-            mode=arm.mode or config.strategy.mode,
-            rsi_oversold=arm.rsi_oversold,
-            rsi_overbought=arm.rsi_overbought,
-        )
-        arm_cfg = replace(
-            config,
-            strategy=arm_strategy,
-            logging=LoggingConfig(
-                level=config.logging.level,
-                trade_log_csv=str(arm_dir / "trades.csv"),
-            ),
-        )
-
-        broker = _SharedBarsPaperBroker(
-            ledger_path=arm_dir / "paper_broker.json",
-            shared_bars=shared_bars,
-            shared_clock=clock,
-            initial_cash=initial_cash,
-        )
-        runner = DailyBotRunner(
-            config=arm_cfg,
-            broker=broker,
-            state_path=arm_dir / "portfolio_state.json",
-            equity_csv_path=arm_dir / "equity_history.csv",
-            live_dashboard_path=None,  # Export one unified multi-arm dashboard at the end
-        )
-
         logger.info(
             "=== Running arm [%s] (%s: oversold<=%.0f, overbought>=%.0f) ===",
             arm.name,
@@ -133,29 +252,24 @@ def run_all_arms(
             arm.rsi_oversold,
             arm.rsi_overbought,
         )
-        actions = runner.run_once(
-            dry_run=dry_run,
-            only_if_market_open=only_if_market_open,
-            trading_date_override=trading_date_override,
-        )
-
-        acct = broker.get_account()
-        positions = broker.get_positions()
-        summaries.append(
-            ArmRunSummary(
-                arm=arm,
-                actions=actions,
-                equity=acct.equity,
-                cash=acct.cash,
-                open_positions=len(positions),
-            )
-        )
-
-    if not dry_run and live_dashboard_path is not None:
-        export_arms_dashboard(
+        summary = _run_single_arm(
+            arm=arm,
+            arm_rec=data["arms"][arm.name],
             config=config,
-            arms_root=root,
-            output_path=live_dashboard_path,
+            shared_bars=shared_bars,
+            today_str=today_str,
+            dry_run=dry_run,
         )
+        summaries.append(summary)
+
+    if not dry_run:
+        data["last_run_date"] = today_str
+        store.save(data)
+        if live_dashboard_path is not None:
+            export_arms_dashboard(
+                config=config,
+                store_path=store_path,
+                output_path=live_dashboard_path,
+            )
 
     return summaries

@@ -208,38 +208,24 @@ def export_live_dashboard(
 
 def export_arms_dashboard(
     config: BotConfig,
-    arms_root: str | Path = "logs/arms",
+    store_path: str | Path = "data/portfolio_state.json",
     output_path: str | Path = "reports/live_dashboard.html",
 ) -> Path:
-    """Generate a unified interactive HTML dashboard comparing all configured aggressiveness arms."""
-    import csv
+    """Generate a unified interactive HTML dashboard comparing all 5 arms from the single JSON store."""
+    from bot.store import JsonPortfolioStore
 
-    root = Path(arms_root)
+    store = JsonPortfolioStore(store_path)
+    data = store.load(config)
     arms_payload: list[dict] = []
 
     for arm in config.arms:
-        arm_dir = root / arm.name
-        state_file = arm_dir / "portfolio_state.json"
-        equity_file = arm_dir / "equity_history.csv"
-        trades_file = arm_dir / "trades.csv"
-
-        state_data: dict = {}
-        if state_file.exists():
-            state_data = json.loads(state_file.read_text(encoding="utf-8"))
-
-        equity_rows: list[dict] = []
-        if equity_file.exists():
-            with equity_file.open("r", newline="", encoding="utf-8") as fh:
-                equity_rows = list(csv.DictReader(fh))
-
-        trade_rows: list[dict] = []
-        if trades_file.exists():
-            with trades_file.open("r", newline="", encoding="utf-8") as fh:
-                trade_rows = list(csv.DictReader(fh))
-
+        rec = data["arms"].get(arm.name, {})
+        equity_rows: list[dict] = rec.get("equity_history", [])
+        trade_rows: list[dict] = rec.get("trades", [])
         latest = equity_rows[-1] if equity_rows else None
-        initial_eq = float(state_data.get("initial_equity") or 100_000.0)
-        current_eq = float(latest["equity"]) if latest else initial_eq
+
+        initial_eq = float(rec.get("initial_equity") or 100_000.0)
+        current_eq = float(latest["equity"]) if latest else float(rec.get("cash") or initial_eq)
         cum_ret = float(latest["cum_return_pct"]) if latest else 0.0
         daily_pl = float(latest["daily_pl"]) if latest else 0.0
         max_dd = min((float(r["drawdown_pct"]) for r in equity_rows), default=0.0)
@@ -257,8 +243,8 @@ def export_arms_dashboard(
                 "cum_return_pct": cum_ret,
                 "daily_pl": daily_pl,
                 "max_drawdown_pct": max_dd,
-                "last_run_date": state_data.get("last_run_date") or "Never",
-                "holdings": list(state_data.get("holdings", {}).values()),
+                "last_run_date": rec.get("last_run_date") or "Never",
+                "holdings": list(rec.get("holdings", {}).values()),
                 "equity_history": equity_rows,
                 "trades": trade_rows[-100:],
             }

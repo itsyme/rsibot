@@ -39,12 +39,12 @@ def test_five_arms_diverge_by_aggressiveness_and_persist(tmp_path):
     # Mild dip after oscillating baseline -> RSI(5) lands between 30 and 45 (aggressive buys; conservative stays cash)
     base = [100.0, 101.0, 100.0, 101.0, 100.0, 101.0, 100.0, 101.0, 100.0, 101.0, 100.3, 99.7, 98.5]
     mild_dip = {"SPY": _bars(base)}
-    arms_root = tmp_path / "arms"
+    store_file = tmp_path / "portfolio_state.json"
     dash_html = tmp_path / "live_dashboard.html"
 
     day1 = run_all_arms(
         cfg,
-        arms_root=arms_root,
+        store_path=store_file,
         live_dashboard_path=dash_html,
         initial_cash=100_000.0,
         trading_date_override="2025-03-03",
@@ -57,17 +57,18 @@ def test_five_arms_diverge_by_aggressiveness_and_persist(tmp_path):
     # More aggressive arms should have opened a position while conservative did not
     assert by_name["aggressive"].open_positions == 1
     assert by_name["conservative"].open_positions == 0
+    assert store_file.exists()
     assert dash_html.exists()
     html_text = dash_html.read_text(encoding="utf-8")
     assert "__ARMS_DATA__" not in html_text
     assert "Conservative (25 / 75)" in html_text
     assert "Aggressive (45 / 60)" in html_text
 
-    # Day 2: Re-running persists Day 1 holdings and appends a 2nd row to each arm's equity_history.csv
+    # Day 2: Re-running reads the single JSON file, persists Day 1 holdings, and appends Day 2
     day2_bars = {"SPY": _bars(base + [100.5])}
     day2 = run_all_arms(
         cfg,
-        arms_root=arms_root,
+        store_path=store_file,
         live_dashboard_path=dash_html,
         initial_cash=100_000.0,
         trading_date_override="2025-03-04",
@@ -78,3 +79,10 @@ def test_five_arms_diverge_by_aggressiveness_and_persist(tmp_path):
     assert by_name_d2["aggressive"].open_positions == 1
     assert by_name_d2["aggressive"].equity > 100_000.0  # Rebound profit persisted from Day 1
     assert by_name_d2["conservative"].equity == 100_000.0  # Still all cash
+
+    import json
+    persisted = json.loads(store_file.read_text(encoding="utf-8"))
+    assert persisted["last_run_date"] == "2025-03-04"
+    assert len(persisted["arms"]["aggressive"]["equity_history"]) == 2
+    assert "SPY" in persisted["arms"]["aggressive"]["holdings"]
+    assert persisted["arms"]["aggressive"]["holdings"]["SPY"]["entry_date"] == "2025-03-03"

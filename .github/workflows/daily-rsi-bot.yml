@@ -69,13 +69,12 @@ jobs:
                   should_run = False
                   reason = f"Outside 15:00-16:00 ET window (current ET: {now_et.strftime('%Y-%m-%d %H:%M %Z')})"
               else:
-                  # Skip if arms already recorded today's snapshot
-                  for state_file in Path("logs/arms").glob("*/portfolio_state.json"):
+                  state_file = Path("data/portfolio_state.json")
+                  if state_file.exists():
                       last_run = json.loads(state_file.read_text()).get("last_run_date")
                       if last_run == today_str:
                           should_run = False
                           reason = f"Arms already ran today ({today_str})"
-                          break
           elif not force:
               reason = f"Manual dispatch at {now_et.strftime('%Y-%m-%d %H:%M %Z')}"
 
@@ -105,13 +104,13 @@ jobs:
 
           python main.py --broker "$BROKER" run-arms $FLAGS
 
-      - name: Commit persistent 5-arm portfolios & live comparison dashboard
+      - name: Commit data/portfolio_state.json & live dashboard
         if: steps.guard.outputs.should_run == 'true' && inputs.dry_run != true
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git add -f logs/arms/ reports/live_dashboard.html 2>/dev/null || true
+          git add -f data/portfolio_state.json reports/live_dashboard.html 2>/dev/null || true
           if git diff --cached --quiet; then
             echo "No portfolio state changes to commit."
             exit 0
