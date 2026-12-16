@@ -428,3 +428,56 @@ def compare_arms(
         results.append(res)
     return results
 
+
+def buy_and_hold_benchmark(
+    bars_by_symbol: dict[str, pd.DataFrame],
+    symbol: str = "SPY",
+    initial_capital: float = 100_000.0,
+    eval_start: str | None = None,
+) -> BacktestResult | None:
+    """Compute a buy-and-hold benchmark BacktestResult over the exact same evaluation window."""
+    df = bars_by_symbol.get(symbol)
+    if df is None or df.empty:
+        return None
+    df = df.sort_index()
+    if eval_start is not None:
+        filtered = df[df.index >= pd.Timestamp(eval_start)]
+        if not filtered.empty:
+            df = filtered
+    closes = df["close"].astype(float)
+    if len(closes) < 2:
+        return None
+
+    equity_curve = (closes / float(closes.iloc[0])) * float(initial_capital)
+    equity_curve.name = "equity"
+    final_equity = float(equity_curve.iloc[-1])
+    total_return_pct = (final_equity / initial_capital - 1.0) * 100.0
+
+    days = max((equity_curve.index[-1] - equity_curve.index[0]).days, 1)
+    years = days / 365.25
+    cagr_pct = ((final_equity / initial_capital) ** (1.0 / years) - 1.0) * 100.0 if years > 0 else 0.0
+
+    daily_returns = equity_curve.pct_change().dropna()
+    if len(daily_returns) > 1 and daily_returns.std() > 0:
+        sharpe_ratio = float((daily_returns.mean() / daily_returns.std()) * math.sqrt(252))
+    else:
+        sharpe_ratio = 0.0
+
+    drawdown = (equity_curve / equity_curve.cummax() - 1.0) * 100.0
+    max_drawdown_pct = float(drawdown.min())
+
+    return BacktestResult(
+        strategy_mode=f"{symbol} Buy & Hold",
+        initial_capital=initial_capital,
+        final_equity=final_equity,
+        total_return_pct=total_return_pct,
+        cagr_pct=cagr_pct,
+        sharpe_ratio=sharpe_ratio,
+        max_drawdown_pct=max_drawdown_pct,
+        total_trades=1,
+        win_rate_pct=100.0 if total_return_pct > 0 else 0.0,
+        avg_trade_return_pct=total_return_pct,
+        trades=[],
+        equity_curve=equity_curve,
+    )
+

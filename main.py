@@ -10,6 +10,7 @@ from pathlib import Path
 from bot.arms import run_all_arms
 from bot.backtest import (
     BacktestResult,
+    buy_and_hold_benchmark,
     compare_arms,
     compare_strategies,
     fetch_yfinance_bars,
@@ -236,6 +237,9 @@ def main(argv: list[str] | None = None) -> int:
             results = compare_strategies(config, bars, initial_capital=args.capital, eval_start=args.start)
         else:
             results = [run_backtest(config, bars, initial_capital=args.capital, eval_start=args.start)]
+        bench = buy_and_hold_benchmark(bars, symbol="SPY", initial_capital=args.capital, eval_start=args.start)
+        if bench is not None:
+            results.append(bench)
         print_backtest_table(results)
         return 0
 
