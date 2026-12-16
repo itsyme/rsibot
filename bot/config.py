@@ -148,19 +148,6 @@ class ArmConfig:
 def default_arms() -> list[ArmConfig]:
     return [
         ArmConfig(
-            "pos_4_recovery",
-            "Max 4 Pos — Recovery (Cash)",
-            40.0,
-            70.0,
-            "40/70 (9% Trail, 3% SL), RSI recovery, idle cash earns 0%",
-            ceiling_exit_mode="trail_on_ceiling",
-            ceiling_stop_pct=0.09,
-            max_open_positions=4,
-            position_size_pct=0.25,
-            require_rsi_recovery=True,
-            idle_cash_mode="none",
-        ),
-        ArmConfig(
             "pos_4_recovery_tbill",
             "Max 4 Pos — Recovery + T-Bill",
             40.0,

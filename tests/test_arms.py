@@ -27,8 +27,8 @@ def test_config_loads_cash_sweep_arms():
     assert cfg.risk.stop_loss_pct == 0.03
     assert cfg.risk.max_open_positions == 4
     assert cfg.risk.position_size_pct == 0.25
-    assert [a.name for a in cfg.arms] == ["pos_4_recovery", "pos_4_recovery_tbill", "pos_4_recovery_spy"]
-    assert [a.idle_cash_mode for a in cfg.arms] == ["none", "tbill", "spy_trend_tbill"]
+    assert [a.name for a in cfg.arms] == ["pos_4_recovery_tbill", "pos_4_recovery_spy"]
+    assert [a.idle_cash_mode for a in cfg.arms] == ["tbill", "spy_trend_tbill"]
     assert all(a.require_rsi_recovery and a.max_open_positions == 4 and a.ceiling_stop_pct == 0.09 for a in cfg.arms)
 
 
@@ -54,42 +54,45 @@ def test_trailing_stop_on_ceiling_and_persistence(tmp_path):
     )
 
     dip = [100.0] * 10 + [98.0, 96.0, 94.0, 92.0, 90.0]
+    bil = [91.5] * len(dip)
     store_file = tmp_path / "portfolio_state.json"
     dash_html = tmp_path / "live_dashboard.html"
 
-    # Day 1: RSI is falling below 40 -> all recovery arms wait
+    # Day 1: RSI is falling below 40 -> both recovery arms wait and sweep idle cash into BIL
     day1 = run_all_arms(
         cfg,
         store_path=store_file,
         live_dashboard_path=dash_html,
         initial_cash=10_000.0,
         trading_date_override="2025-03-03",
-        bars_override={"SPY": _bars(dip)},
+        bars_override={"SPY": _bars(dip), "BIL": _bars(bil)},
         clock_override=_open_clock(),
     )
-    assert len(day1) == 3
-    assert all(s.open_positions == 0 for s in day1)
+    assert len(day1) == 2
+    assert all(s.open_positions == 0 and s.cash == 0.0 for s in day1)
+    saved1 = json.loads(store_file.read_text())
+    assert saved1["arms"]["pos_4_recovery_tbill"]["sweep"]["symbol"] == "BIL"
 
-    # Day 2: price bounces slightly (RSI turns up from <= 40) -> all recovery arms enter
+    # Day 2: price bounces slightly (RSI turns up from <= 40) -> both arms unwind BIL and enter SPY
     day2 = run_all_arms(
         cfg,
         store_path=store_file,
         live_dashboard_path=dash_html,
         initial_cash=10_000.0,
         trading_date_override="2025-03-04",
-        bars_override={"SPY": _bars(dip + [91.5])},
+        bars_override={"SPY": _bars(dip + [91.5]), "BIL": _bars(bil + [91.6])},
         clock_override=_open_clock(),
     )
-    assert all(s.open_positions == 1 for s in day2)
+    assert all(s.open_positions == 1 and s.cash == 0.0 for s in day2)
 
-    # Day 3: sharp drop triggers 3% base stop-loss on all arms
+    # Day 3: sharp drop triggers 3% base stop-loss on both arms
     day3 = run_all_arms(
         cfg,
         store_path=store_file,
         live_dashboard_path=dash_html,
         initial_cash=10_000.0,
         trading_date_override="2025-03-05",
-        bars_override={"SPY": _bars(dip + [91.5, 86.5])},
+        bars_override={"SPY": _bars(dip + [91.5, 86.5]), "BIL": _bars(bil + [91.6, 91.7])},
         clock_override=_open_clock(),
     )
     assert all(s.open_positions == 0 for s in day3)

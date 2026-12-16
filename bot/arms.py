@@ -38,15 +38,22 @@ def _fetch_shared_clock_and_bars(
 ) -> tuple[MarketClock, dict[str, pd.DataFrame]]:
     """Fetch US market clock and daily bars once so all arms share identical market data."""
     lookback = max(config.strategy.trend_sma_period, config.strategy.rsi_period) + 30
+    fetch_symbols = list(config.symbols)
+    for arm in config.arms:
+        if arm.idle_cash_mode != "none" and arm.idle_cash_etf not in fetch_symbols:
+            fetch_symbols.append(arm.idle_cash_etf)
+    if config.strategy.idle_cash_mode != "none" and config.strategy.idle_cash_etf not in fetch_symbols:
+        fetch_symbols.append(config.strategy.idle_cash_etf)
+
     if use_alpaca_data and config.alpaca_api_key and config.alpaca_secret_key:
         logger.info("Fetching shared market clock & daily bars from Alpaca...")
         alpaca = AlpacaBroker(config)
-        return alpaca.get_clock(), alpaca.get_daily_bars(config.symbols, lookback_days=lookback)
+        return alpaca.get_clock(), alpaca.get_daily_bars(fetch_symbols, lookback_days=lookback)
 
     logger.info("Fetching shared market clock (US/Eastern) & daily bars from Yahoo Finance...")
     helper = LocalPaperBroker()
     clock = helper.get_clock()
-    bars = helper.get_daily_bars(config.symbols, lookback_days=lookback)
+    bars = helper.get_daily_bars(fetch_symbols, lookback_days=lookback)
     return clock, bars
 
 
@@ -68,6 +75,8 @@ def _run_single_arm(
         ceiling_stop_pct=arm.ceiling_stop_pct,
         ceiling_crossunder_rsi=arm.ceiling_crossunder_rsi,
         require_rsi_recovery=arm.require_rsi_recovery,
+        idle_cash_mode=arm.idle_cash_mode,
+        idle_cash_etf=arm.idle_cash_etf,
     )
     arm_risk = replace(
         config.risk,
@@ -80,8 +89,17 @@ def _run_single_arm(
 
     cash = float(arm_rec["cash"])
     holdings: dict[str, dict] = {k: dict(v) for k, v in arm_rec.get("holdings", {}).items()}
+    sweep: dict | None = dict(arm_rec["sweep"]) if arm_rec.get("sweep") else None
     actions: list[ExecutedAction] = []
     buy_candidates: list[TradeSignal] = []
+
+    # Phase 0: Mark-to-market & unwind prior idle-cash sweep into available cash for today's decisions
+    if sweep is not None:
+        s_sym = str(sweep["symbol"])
+        s_bars = shared_bars.get(s_sym, pd.DataFrame())
+        s_price = float(s_bars["close"].iloc[-1]) if not s_bars.empty else float(sweep.get("last_price", 0.0))
+        cash += float(sweep["qty"]) * s_price
+        sweep = None
 
     paused_today = arm.pause_during_earnings and is_in_earnings_season(today_str)
     if paused_today:
@@ -189,8 +207,37 @@ def _run_single_arm(
             "ceiling_peak": 0.0,
         }
 
+    # Phase 2b: Sweep remaining idle cash into T-bills (BIL) or SPY>200-SMA
+    if arm_strategy.idle_cash_mode != "none" and cash > 1e-6:
+        target_sym: str | None = None
+        if arm_strategy.idle_cash_mode == "tbill":
+            target_sym = arm_strategy.idle_cash_etf
+        elif arm_strategy.idle_cash_mode == "spy_trend_tbill":
+            spy_bars = shared_bars.get("SPY", pd.DataFrame())
+            sma_n = arm_strategy.trend_sma_period
+            if not spy_bars.empty and len(spy_bars) >= sma_n:
+                spy_close = float(spy_bars["close"].iloc[-1])
+                spy_sma = float(spy_bars["close"].tail(sma_n).mean())
+                if spy_close > spy_sma:
+                    target_sym = "SPY"
+            if target_sym is None:
+                target_sym = arm_strategy.idle_cash_etf
+        if target_sym:
+            t_bars = shared_bars.get(target_sym, pd.DataFrame())
+            if not t_bars.empty:
+                t_price = float(t_bars["close"].iloc[-1])
+                if t_price > 0:
+                    sweep = {
+                        "symbol": target_sym,
+                        "qty": round(cash / t_price, 6),
+                        "last_price": round(t_price, 4),
+                        "market_value": round(cash, 2),
+                    }
+                    cash = 0.0
+
     # Phase 3: Compute end-of-day portfolio metrics and update arm_rec in memory
-    invested = sum(float(h["qty"]) * float(h["last_price"]) for h in holdings.values())
+    sweep_value = float(sweep["market_value"]) if sweep is not None else 0.0
+    invested = sum(float(h["qty"]) * float(h["last_price"]) for h in holdings.values()) + sweep_value
     unrealized_pl = sum(float(h.get("unrealized_pl", 0.0)) for h in holdings.values())
     equity = cash + invested
 
@@ -222,6 +269,7 @@ def _run_single_arm(
             "open_positions": len(holdings),
             "orders_today": len(actions),
             "holdings": sorted(holdings.keys()),
+            "sweep": sweep["symbol"] if sweep is not None else None,
         }
 
         by_date = {r["date"]: r for r in history}
@@ -231,6 +279,7 @@ def _run_single_arm(
         arm_rec["peak_equity"] = round(peak_eq, 2)
         arm_rec["last_run_date"] = today_str
         arm_rec["holdings"] = {k: holdings[k] for k in sorted(holdings.keys())}
+        arm_rec["sweep"] = sweep
 
         trades_list: list[dict] = list(arm_rec.get("trades", []))
         now_iso = datetime.now(timezone.utc).isoformat()
