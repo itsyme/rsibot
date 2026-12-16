@@ -143,7 +143,7 @@ def default_arms() -> list[ArmConfig]:
             max_open_positions=n,
             position_size_pct=round(1.0 / n, 4),
         )
-        for n in range(3, 9)
+        for n in range(3, 6)
     ]
 
 

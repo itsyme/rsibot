@@ -66,7 +66,7 @@ logging:
   level: INFO
   trade_log_csv: logs/trades.csv
 
-# 6 parallel arms testing max_open_positions 3..8 (1/N sizing each) on 40/70 (9% Trail)
+# 3 parallel arms testing max_open_positions 3..5 (1/N sizing each) on 40/70 (9% Trail)
 arms:
   - name: pos_3
     label: "Max 3 Pos (33.3% each)"
@@ -95,31 +95,4 @@ arms:
     ceiling_stop_pct: 0.09
     max_open_positions: 5
     position_size_pct: 0.20
-  - name: pos_6
-    label: "Max 6 Pos (16.7% each)"
-    description: "40/70 (9% Trail) with up to 6 concurrent positions"
-    rsi_oversold: 40.0
-    rsi_overbought: 70.0
-    ceiling_exit_mode: trail_on_ceiling
-    ceiling_stop_pct: 0.09
-    max_open_positions: 6
-    position_size_pct: 0.1667
-  - name: pos_7
-    label: "Max 7 Pos (14.3% each)"
-    description: "40/70 (9% Trail) with up to 7 concurrent positions"
-    rsi_oversold: 40.0
-    rsi_overbought: 70.0
-    ceiling_exit_mode: trail_on_ceiling
-    ceiling_stop_pct: 0.09
-    max_open_positions: 7
-    position_size_pct: 0.1429
-  - name: pos_8
-    label: "Max 8 Pos (12.5% each)"
-    description: "40/70 (9% Trail) with up to 8 concurrent positions"
-    rsi_oversold: 40.0
-    rsi_overbought: 70.0
-    ceiling_exit_mode: trail_on_ceiling
-    ceiling_stop_pct: 0.09
-    max_open_positions: 8
-    position_size_pct: 0.125
 
