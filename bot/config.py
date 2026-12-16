@@ -22,8 +22,10 @@ class StrategyConfig:
     rsi_overbought: float = 70.0
     rsi_momentum_entry: float = 55.0
     rsi_momentum_exit: float = 45.0
+    # Trend filter: require Close > SMA(trend_sma_period) before buying (used by momentum & momentum_pullback)
     use_trend_filter: bool = True
     trend_sma_period: int = 200
+    pause_during_earnings: bool = False
 
     def validate(self) -> None:
         if self.mode not in VALID_STRATEGY_MODES:
@@ -91,6 +93,7 @@ class ArmConfig:
     rsi_overbought: float
     description: str = ""
     mode: StrategyMode | None = None
+    pause_during_earnings: bool = False
 
     def validate(self) -> None:
         if not self.name.strip():
@@ -103,16 +106,42 @@ class ArmConfig:
 
 def default_arms() -> list[ArmConfig]:
     return [
-        ArmConfig("floor40_ceil55", "Floor 40 / Ceil 55", 40.0, 55.0, "Buy RSI <= 40, fast exit at RSI >= 55"),
-        ArmConfig("floor40_ceil60", "Floor 40 / Ceil 60", 40.0, 60.0, "Buy RSI <= 40, quick exit at RSI >= 60"),
-        ArmConfig("floor40_ceil65", "Floor 40 / Ceil 65", 40.0, 65.0, "Buy RSI <= 40, moderate exit at RSI >= 65"),
-        ArmConfig("floor40_ceil70", "Floor 40 / Ceil 70", 40.0, 70.0, "Buy RSI <= 40, balanced exit at RSI >= 70"),
-        ArmConfig("floor40_ceil75", "Floor 40 / Ceil 75", 40.0, 75.0, "Buy RSI <= 40, extended exit at RSI >= 75"),
-        ArmConfig("floor45_ceil55", "Floor 45 / Ceil 55", 45.0, 55.0, "Active buy RSI <= 45, fast exit at RSI >= 55"),
-        ArmConfig("floor45_ceil60", "Floor 45 / Ceil 60", 45.0, 60.0, "Active buy RSI <= 45, quick exit at RSI >= 60"),
-        ArmConfig("floor45_ceil65", "Floor 45 / Ceil 65", 45.0, 65.0, "Active buy RSI <= 45, moderate exit at RSI >= 65"),
-        ArmConfig("floor45_ceil70", "Floor 45 / Ceil 70", 45.0, 70.0, "Active buy RSI <= 45, balanced exit at RSI >= 70"),
-        ArmConfig("floor45_ceil75", "Floor 45 / Ceil 75", 45.0, 75.0, "Active buy RSI <= 45, extended exit at RSI >= 75"),
+        ArmConfig("floor40_ceil75", "Floor 40 / Ceil 75", 40.0, 75.0, "Top #1: Buy RSI <= 40, exit >= 75"),
+        ArmConfig(
+            "floor40_ceil75_no_earnings",
+            "Floor 40 / Ceil 75 (No Earnings)",
+            40.0,
+            75.0,
+            "Top #1 variant: pauses trading during US earnings season",
+            pause_during_earnings=True,
+        ),
+        ArmConfig("floor45_ceil75", "Floor 45 / Ceil 75", 45.0, 75.0, "Top #2: Buy RSI <= 45, exit >= 75"),
+        ArmConfig(
+            "floor45_ceil75_no_earnings",
+            "Floor 45 / Ceil 75 (No Earnings)",
+            45.0,
+            75.0,
+            "Top #2 variant: pauses trading during US earnings season",
+            pause_during_earnings=True,
+        ),
+        ArmConfig("floor40_ceil70", "Floor 40 / Ceil 70", 40.0, 70.0, "Top #3: Buy RSI <= 40, exit >= 70"),
+        ArmConfig(
+            "floor40_ceil70_no_earnings",
+            "Floor 40 / Ceil 70 (No Earnings)",
+            40.0,
+            70.0,
+            "Top #3 variant: pauses trading during US earnings season",
+            pause_during_earnings=True,
+        ),
+        ArmConfig("floor45_ceil70", "Floor 45 / Ceil 70", 45.0, 70.0, "Top #4: Buy RSI <= 45, exit >= 70"),
+        ArmConfig(
+            "floor45_ceil70_no_earnings",
+            "Floor 45 / Ceil 70 (No Earnings)",
+            45.0,
+            70.0,
+            "Top #4 variant: pauses trading during US earnings season",
+            pause_during_earnings=True,
+        ),
     ]
 
 

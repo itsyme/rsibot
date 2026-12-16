@@ -21,6 +21,7 @@ def _empty_arm_record(arm: ArmConfig, initial_cash: float) -> dict:
         "description": arm.description,
         "rsi_oversold": arm.rsi_oversold,
         "rsi_overbought": arm.rsi_overbought,
+        "pause_during_earnings": arm.pause_during_earnings,
         "initial_equity": round(float(initial_cash), 2),
         "peak_equity": round(float(initial_cash), 2),
         "cash": round(float(initial_cash), 2),
@@ -32,7 +33,7 @@ def _empty_arm_record(arm: ArmConfig, initial_cash: float) -> dict:
 
 
 class JsonPortfolioStore:
-    """Loads and atomically saves the entire 5-arm persistent portfolio in one JSON file."""
+    """Loads and atomically saves the entire multi-arm persistent portfolio in one JSON file."""
 
     def __init__(self, path: str | Path = DEFAULT_STORE_PATH) -> None:
         self.path = Path(path)
@@ -61,6 +62,7 @@ class JsonPortfolioStore:
                 rec["description"] = arm.description
                 rec["rsi_oversold"] = arm.rsi_oversold
                 rec["rsi_overbought"] = arm.rsi_overbought
+                rec["pause_during_earnings"] = arm.pause_during_earnings
                 rec.setdefault("initial_equity", round(float(initial_cash), 2))
                 rec.setdefault("peak_equity", rec["initial_equity"])
                 rec.setdefault("cash", rec["initial_equity"])

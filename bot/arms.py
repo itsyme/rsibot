@@ -13,6 +13,7 @@ import pandas as pd
 from bot.broker import AlpacaBroker, MarketClock
 from bot.config import ArmConfig, BotConfig
 from bot.dashboard import export_arms_dashboard
+from bot.earnings import is_in_earnings_season
 from bot.paper_broker import LocalPaperBroker
 from bot.risk import RiskManager
 from bot.runner import ExecutedAction
@@ -71,43 +72,54 @@ def _run_single_arm(
     actions: list[ExecutedAction] = []
     buy_candidates: list[TradeSignal] = []
 
-    # Phase 1: Evaluate all symbols, update peak prices, and process SELLs first
-    for symbol in config.symbols:
-        bars = shared_bars.get(symbol, pd.DataFrame())
-        has_pos = symbol in holdings
-        signal = strategy.evaluate(symbol, bars, has_open_position=has_pos)
+    paused_today = arm.pause_during_earnings and is_in_earnings_season(today_str)
+    if paused_today:
+        logger.info("Arm [%s] paused for US earnings season (%s); marking holdings to market only.", arm.name, today_str)
+        for symbol, h in holdings.items():
+            bars = shared_bars.get(symbol, pd.DataFrame())
+            if not bars.empty:
+                px = float(bars["close"].iloc[-1])
+                h["last_price"] = round(px, 4)
+                h["peak_price"] = round(max(float(h.get("peak_price", h["avg_entry_price"])), px), 4)
+                h["unrealized_pl"] = round((px - float(h["avg_entry_price"])) * float(h["qty"]), 2)
+    else:
+        # Phase 1: Evaluate all symbols, update peak prices, and process SELLs first
+        for symbol in config.symbols:
+            bars = shared_bars.get(symbol, pd.DataFrame())
+            has_pos = symbol in holdings
+            signal = strategy.evaluate(symbol, bars, has_open_position=has_pos)
 
-        if has_pos:
-            h = holdings[symbol]
-            current_price = signal.price if signal.price > 0 else float(h.get("last_price", h["avg_entry_price"]))
-            h["last_price"] = round(current_price, 4)
-            h["peak_price"] = round(max(float(h.get("peak_price", h["avg_entry_price"])), current_price), 4)
-            h["unrealized_pl"] = round((current_price - float(h["avg_entry_price"])) * float(h["qty"]), 2)
+            if has_pos:
+                h = holdings[symbol]
+                current_price = signal.price if signal.price > 0 else float(h.get("last_price", h["avg_entry_price"]))
+                h["last_price"] = round(current_price, 4)
+                h["peak_price"] = round(max(float(h.get("peak_price", h["avg_entry_price"])), current_price), 4)
+                h["unrealized_pl"] = round((current_price - float(h["avg_entry_price"])) * float(h["qty"]), 2)
 
-            risk_check = risk.check_exit_rules(
-                entry_price=float(h["avg_entry_price"]),
-                current_price=current_price,
-                highest_price_since_entry=float(h["peak_price"]),
-            )
-            if risk_check.should_exit or signal.action == SignalAction.SELL:
-                reason = risk_check.reason if risk_check.should_exit else signal.reason
-                qty = float(h["qty"])
-                order_id = "DRY_RUN" if dry_run else f"ARM-SELL-{uuid.uuid4().hex[:8]}"
-                action = ExecutedAction(
-                    symbol=symbol,
-                    side="SELL",
-                    qty=qty,
-                    price=current_price,
-                    rsi=signal.rsi,
-                    reason=reason,
-                    order_id=order_id,
-                    dry_run=dry_run,
+                risk_check = risk.check_exit_rules(
+                    entry_price=float(h["avg_entry_price"]),
+                    current_price=current_price,
+                    highest_price_since_entry=float(h["peak_price"]),
                 )
-                actions.append(action)
-                cash += qty * current_price
-                del holdings[symbol]
-        elif signal.action == SignalAction.BUY:
-            buy_candidates.append(signal)
+                if risk_check.should_exit or signal.action == SignalAction.SELL:
+                    reason = risk_check.reason if risk_check.should_exit else signal.reason
+                    qty = float(h["qty"])
+                    order_id = "DRY_RUN" if dry_run else f"ARM-SELL-{uuid.uuid4().hex[:8]}"
+                    action = ExecutedAction(
+                        symbol=symbol,
+                        side="SELL",
+                        qty=qty,
+                        price=current_price,
+                        rsi=signal.rsi,
+                        reason=reason,
+                        order_id=order_id,
+                        dry_run=dry_run,
+                    )
+                    actions.append(action)
+                    cash += qty * current_price
+                    del holdings[symbol]
+            elif signal.action == SignalAction.BUY:
+                buy_candidates.append(signal)
 
     # Mark-to-market equity before opening new positions
     invested_pre = sum(float(h["qty"]) * float(h["last_price"]) for h in holdings.values())

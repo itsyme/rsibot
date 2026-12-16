@@ -10,6 +10,7 @@ import numpy as np
 import pandas as pd
 
 from bot.config import BotConfig, VALID_STRATEGY_MODES
+from bot.earnings import is_in_earnings_season
 from bot.indicators import add_indicators
 from bot.risk import RiskManager
 from bot.strategy import DailyRSIStrategy, SignalAction
@@ -210,10 +211,13 @@ def run_backtest(
     fee_rate = commission_bps / 10_000.0
 
     for dt in calendar:
-        # 1. Mark-to-market & evaluate exits
+        # 1. Mark-to-market & evaluate exits (unless paused for earnings season)
         buy_candidates: list[tuple[str, float, float, str]] = []  # (symbol, price, priority, reason)
+        paused_today = config.strategy.pause_during_earnings and is_in_earnings_season(dt)
 
         for sym, df in enriched.items():
+            if paused_today:
+                break
             if dt not in df.index:
                 continue
             loc = df.index.get_loc(dt)
@@ -380,6 +384,7 @@ def compare_arms(
             mode=arm.mode or config.strategy.mode,
             rsi_oversold=arm.rsi_oversold,
             rsi_overbought=arm.rsi_overbought,
+            pause_during_earnings=arm.pause_during_earnings,
         )
         arm_cfg = replace(config, strategy=arm_strat)
         res = run_backtest(arm_cfg, bars_by_symbol, initial_capital=initial_capital, eval_start=eval_start)

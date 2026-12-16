@@ -61,56 +61,54 @@ logging:
   level: INFO
   trade_log_csv: logs/trades.csv
 
-# 10 parallel asymmetrical arms (5 at floor 40, 5 at floor 45; persisted in data/portfolio_state.json at $10k each)
+# 8 parallel arms: Top 4 from 10-year backtest + 4 earnings-blackout variants (Jan/Apr/Jul/Oct 15 -> Feb/May/Aug/Nov 15)
 arms:
-  - name: floor40_ceil55
-    label: "Floor 40 / Ceil 55"
-    description: "Buy RSI <= 40, fast exit at RSI >= 55"
-    rsi_oversold: 40.0
-    rsi_overbought: 55.0
-  - name: floor40_ceil60
-    label: "Floor 40 / Ceil 60"
-    description: "Buy RSI <= 40, quick exit at RSI >= 60"
-    rsi_oversold: 40.0
-    rsi_overbought: 60.0
-  - name: floor40_ceil65
-    label: "Floor 40 / Ceil 65"
-    description: "Buy RSI <= 40, moderate exit at RSI >= 65"
-    rsi_oversold: 40.0
-    rsi_overbought: 65.0
-  - name: floor40_ceil70
-    label: "Floor 40 / Ceil 70"
-    description: "Buy RSI <= 40, balanced exit at RSI >= 70"
-    rsi_oversold: 40.0
-    rsi_overbought: 70.0
   - name: floor40_ceil75
     label: "Floor 40 / Ceil 75"
-    description: "Buy RSI <= 40, extended exit at RSI >= 75"
+    description: "Top #1: Buy RSI <= 40, exit >= 75"
     rsi_oversold: 40.0
     rsi_overbought: 75.0
-  - name: floor45_ceil55
-    label: "Floor 45 / Ceil 55"
-    description: "Active buy RSI <= 45, fast exit at RSI >= 55"
-    rsi_oversold: 45.0
-    rsi_overbought: 55.0
-  - name: floor45_ceil60
-    label: "Floor 45 / Ceil 60"
-    description: "Active buy RSI <= 45, quick exit at RSI >= 60"
-    rsi_oversold: 45.0
-    rsi_overbought: 60.0
-  - name: floor45_ceil65
-    label: "Floor 45 / Ceil 65"
-    description: "Active buy RSI <= 45, moderate exit at RSI >= 65"
-    rsi_oversold: 45.0
-    rsi_overbought: 65.0
-  - name: floor45_ceil70
-    label: "Floor 45 / Ceil 70"
-    description: "Active buy RSI <= 45, balanced exit at RSI >= 70"
-    rsi_oversold: 45.0
-    rsi_overbought: 70.0
+    pause_during_earnings: false
+  - name: floor40_ceil75_no_earnings
+    label: "Floor 40 / Ceil 75 (No Earnings)"
+    description: "Top #1 variant: pauses trading during US earnings season"
+    rsi_oversold: 40.0
+    rsi_overbought: 75.0
+    pause_during_earnings: true
   - name: floor45_ceil75
     label: "Floor 45 / Ceil 75"
-    description: "Active buy RSI <= 45, extended exit at RSI >= 75"
+    description: "Top #2: Buy RSI <= 45, exit >= 75"
     rsi_oversold: 45.0
     rsi_overbought: 75.0
+    pause_during_earnings: false
+  - name: floor45_ceil75_no_earnings
+    label: "Floor 45 / Ceil 75 (No Earnings)"
+    description: "Top #2 variant: pauses trading during US earnings season"
+    rsi_oversold: 45.0
+    rsi_overbought: 75.0
+    pause_during_earnings: true
+  - name: floor40_ceil70
+    label: "Floor 40 / Ceil 70"
+    description: "Top #3: Buy RSI <= 40, exit >= 70"
+    rsi_oversold: 40.0
+    rsi_overbought: 70.0
+    pause_during_earnings: false
+  - name: floor40_ceil70_no_earnings
+    label: "Floor 40 / Ceil 70 (No Earnings)"
+    description: "Top #3 variant: pauses trading during US earnings season"
+    rsi_oversold: 40.0
+    rsi_overbought: 70.0
+    pause_during_earnings: true
+  - name: floor45_ceil70
+    label: "Floor 45 / Ceil 70"
+    description: "Top #4: Buy RSI <= 45, exit >= 70"
+    rsi_oversold: 45.0
+    rsi_overbought: 70.0
+    pause_during_earnings: false
+  - name: floor45_ceil70_no_earnings
+    label: "Floor 45 / Ceil 70 (No Earnings)"
+    description: "Top #4 variant: pauses trading during US earnings season"
+    rsi_oversold: 45.0
+    rsi_overbought: 70.0
+    pause_during_earnings: true
 
