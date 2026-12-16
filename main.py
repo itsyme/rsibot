@@ -228,8 +228,12 @@ def main(argv: list[str] | None = None) -> int:
         for arm in config.arms:
             if arm.idle_cash_mode != "none" and arm.idle_cash_etf not in fetch_symbols:
                 fetch_symbols.append(arm.idle_cash_etf)
+            if arm.idle_cash_mode == "spy_trend_tbill" and "SPY" not in fetch_symbols:
+                fetch_symbols.append("SPY")
         if config.strategy.idle_cash_mode != "none" and config.strategy.idle_cash_etf not in fetch_symbols:
             fetch_symbols.append(config.strategy.idle_cash_etf)
+        if "SPY" not in fetch_symbols:
+            fetch_symbols.append("SPY")
 
         if args.demo:
             bars = generate_demo_bars(fetch_symbols, start=fetch_start, end=args.end or "2025-12-31")

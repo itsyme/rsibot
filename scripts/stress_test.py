@@ -40,6 +40,8 @@ def main() -> None:
     for arm in cfg.arms:
         if arm.idle_cash_mode != "none" and arm.idle_cash_etf not in fetch_symbols:
             fetch_symbols.append(arm.idle_cash_etf)
+    if "SPY" not in fetch_symbols:
+        fetch_symbols.append("SPY")
 
     print(f"Downloading 11+ years of daily bars for {', '.join(fetch_symbols)}...")
     bars = fetch_yfinance_bars(fetch_symbols, start="2015-11-01")
