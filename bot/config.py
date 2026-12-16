@@ -110,6 +110,7 @@ class ArmConfig:
     ceiling_crossunder_rsi: float | None = None
     max_open_positions: int | None = None
     position_size_pct: float | None = None
+    stop_loss_pct: float | None = None
 
     def validate(self) -> None:
         if not self.name.strip():
@@ -128,22 +129,25 @@ class ArmConfig:
             raise ValueError(f"Arm {self.name!r}: max_open_positions must be >= 1.")
         if self.position_size_pct is not None and not (0 < self.position_size_pct <= 1.0):
             raise ValueError(f"Arm {self.name!r}: position_size_pct must be in (0, 1].")
+        if self.stop_loss_pct is not None and not (0.0 <= self.stop_loss_pct < 1.0):
+            raise ValueError(f"Arm {self.name!r}: stop_loss_pct must be in [0, 1).")
 
 
 def default_arms() -> list[ArmConfig]:
     return [
         ArmConfig(
-            f"pos_{n}",
-            f"Max {n} Pos ({100.0 / n:.1f}% each)",
+            f"sl_{pct}",
+            f"Base SL {'Off (0%)' if pct == 0 else f'{pct}%'} (Max 4 Pos)",
             40.0,
             70.0,
-            f"40/70 (9% Trail) with up to {n} concurrent positions",
+            f"40/70 (9% Trail, Max 4 Pos) with {'no hard stop-loss' if pct == 0 else f'{pct}% base stop-loss'}",
             ceiling_exit_mode="trail_on_ceiling",
             ceiling_stop_pct=0.09,
-            max_open_positions=n,
-            position_size_pct=round(1.0 / n, 4),
+            max_open_positions=4,
+            position_size_pct=0.25,
+            stop_loss_pct=pct / 100.0,
         )
-        for n in range(3, 6)
+        for pct in (0, 3, 5, 7, 10, 15)
     ]
 
 

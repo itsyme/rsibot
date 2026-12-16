@@ -66,33 +66,66 @@ logging:
   level: INFO
   trade_log_csv: logs/trades.csv
 
-# 3 parallel arms testing max_open_positions 3..5 (1/N sizing each) on 40/70 (9% Trail)
+# 6 parallel arms testing base hard stop-loss % (0%, 3%, 5%, 7%, 10%, 15%) on 40/70 (9% Trail, Max 4 Pos)
 arms:
-  - name: pos_3
-    label: "Max 3 Pos (33.3% each)"
-    description: "40/70 (9% Trail) with up to 3 concurrent positions"
-    rsi_oversold: 40.0
-    rsi_overbought: 70.0
-    ceiling_exit_mode: trail_on_ceiling
-    ceiling_stop_pct: 0.09
-    max_open_positions: 3
-    position_size_pct: 0.3333
-  - name: pos_4
-    label: "Max 4 Pos (25.0% each)"
-    description: "40/70 (9% Trail) with up to 4 concurrent positions"
+  - name: sl_0
+    label: "Base SL Off (0%) (Max 4 Pos)"
+    description: "40/70 (9% Trail, Max 4 Pos) with no hard stop-loss"
     rsi_oversold: 40.0
     rsi_overbought: 70.0
     ceiling_exit_mode: trail_on_ceiling
     ceiling_stop_pct: 0.09
     max_open_positions: 4
     position_size_pct: 0.25
-  - name: pos_5
-    label: "Max 5 Pos (20.0% each)"
-    description: "40/70 (9% Trail) with up to 5 concurrent positions"
+    stop_loss_pct: 0.0
+  - name: sl_3
+    label: "Base SL 3% (Max 4 Pos)"
+    description: "40/70 (9% Trail, Max 4 Pos) with 3% base stop-loss"
     rsi_oversold: 40.0
     rsi_overbought: 70.0
     ceiling_exit_mode: trail_on_ceiling
     ceiling_stop_pct: 0.09
-    max_open_positions: 5
-    position_size_pct: 0.20
+    max_open_positions: 4
+    position_size_pct: 0.25
+    stop_loss_pct: 0.03
+  - name: sl_5
+    label: "Base SL 5% (Max 4 Pos)"
+    description: "40/70 (9% Trail, Max 4 Pos) with 5% base stop-loss"
+    rsi_oversold: 40.0
+    rsi_overbought: 70.0
+    ceiling_exit_mode: trail_on_ceiling
+    ceiling_stop_pct: 0.09
+    max_open_positions: 4
+    position_size_pct: 0.25
+    stop_loss_pct: 0.05
+  - name: sl_7
+    label: "Base SL 7% (Max 4 Pos)"
+    description: "40/70 (9% Trail, Max 4 Pos) with 7% base stop-loss"
+    rsi_oversold: 40.0
+    rsi_overbought: 70.0
+    ceiling_exit_mode: trail_on_ceiling
+    ceiling_stop_pct: 0.09
+    max_open_positions: 4
+    position_size_pct: 0.25
+    stop_loss_pct: 0.07
+  - name: sl_10
+    label: "Base SL 10% (Max 4 Pos)"
+    description: "40/70 (9% Trail, Max 4 Pos) with 10% base stop-loss"
+    rsi_oversold: 40.0
+    rsi_overbought: 70.0
+    ceiling_exit_mode: trail_on_ceiling
+    ceiling_stop_pct: 0.09
+    max_open_positions: 4
+    position_size_pct: 0.25
+    stop_loss_pct: 0.10
+  - name: sl_15
+    label: "Base SL 15% (Max 4 Pos)"
+    description: "40/70 (9% Trail, Max 4 Pos) with 15% base stop-loss"
+    rsi_oversold: 40.0
+    rsi_overbought: 70.0
+    ceiling_exit_mode: trail_on_ceiling
+    ceiling_stop_pct: 0.09
+    max_open_positions: 4
+    position_size_pct: 0.25
+    stop_loss_pct: 0.15
 

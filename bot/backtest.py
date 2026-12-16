@@ -417,8 +417,9 @@ def compare_arms(
         )
         arm_risk = replace(
             config.risk,
-            max_open_positions=arm.max_open_positions or config.risk.max_open_positions,
-            position_size_pct=arm.position_size_pct or config.risk.position_size_pct,
+            max_open_positions=arm.max_open_positions if arm.max_open_positions is not None else config.risk.max_open_positions,
+            position_size_pct=arm.position_size_pct if arm.position_size_pct is not None else config.risk.position_size_pct,
+            stop_loss_pct=arm.stop_loss_pct if arm.stop_loss_pct is not None else config.risk.stop_loss_pct,
         )
         arm_cfg = replace(config, strategy=arm_strat, risk=arm_risk)
         res = run_backtest(arm_cfg, bars_by_symbol, initial_capital=initial_capital, eval_start=eval_start)
