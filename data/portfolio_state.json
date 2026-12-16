@@ -1,12 +1,15 @@
 {
-  "updated_at_utc": "2026-12-16T02:23:55.769447+00:00",
+  "updated_at_utc": "2026-12-16T02:26:59.209261+00:00",
   "last_run_date": null,
   "symbols": [
     "SPY",
     "QQQ",
-    "DIA",
-    "MDY",
-    "IWM"
+    "IWM",
+    "EFA",
+    "GLD",
+    "TLT",
+    "DBC",
+    "UUP"
   ],
   "strategy_mode": "momentum_pullback",
   "arms": {

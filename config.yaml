@@ -3,13 +3,16 @@
 # Execution mode: "paper" (default, safe) or "live" (requires --live CLI flag too)
 mode: paper
 
-# Universe of broad US market index ETFs
+# Diversified multi-asset ETF universe (equities + uncorrelated/downtrend hedges)
 symbols:
-  - SPY  # S&P 500 (Large Cap)
-  - QQQ  # Nasdaq-100 (Large Cap Growth)
-  - DIA  # Dow Jones Industrial Average (Blue Chip)
-  - MDY  # S&P 400 (Mid Cap)
-  - IWM  # Russell 2000 (Small Cap)
+  - SPY  # S&P 500 (US Large Cap)
+  - QQQ  # Nasdaq-100 (US Growth / Tech)
+  - IWM  # Russell 2000 (US Small Cap)
+  - EFA  # Developed International Equities
+  - GLD  # Gold (safe haven / inflation hedge)
+  - TLT  # 20+ Year US Treasuries (recession / risk-off hedge)
+  - DBC  # Broad Commodities (inflation / stagflation hedge)
+  - UUP  # US Dollar Index (risk-off / rate-hike hedge)
 
 strategy:
   # Strategy mode:
