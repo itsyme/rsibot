@@ -258,11 +258,6 @@ def run_backtest(
             if has_pos:
                 pos = open_positions[sym]
                 pos["peak_price"] = max(pos["peak_price"], price)
-                risk_exit = risk.check_exit_rules(
-                    entry_price=pos["entry_price"],
-                    current_price=price,
-                    highest_price_since_entry=pos["peak_price"],
-                )
                 ceil_exit, ceil_reason, trig, c_peak = evaluate_ceiling_exit(
                     config=config.strategy,
                     price=price,
@@ -273,6 +268,14 @@ def run_backtest(
                 )
                 pos["ceiling_triggered"] = trig
                 pos["ceiling_peak"] = c_peak
+
+                # Once a ceiling trailing stop is armed, let it govern trailing exits (avoids 8% risk trail overriding 9%/10%)
+                use_generic_trail = not (config.strategy.ceiling_exit_mode == "trail_on_ceiling" and trig)
+                risk_exit = risk.check_exit_rules(
+                    entry_price=pos["entry_price"],
+                    current_price=price,
+                    highest_price_since_entry=pos["peak_price"] if use_generic_trail else None,
+                )
 
                 if risk_exit.should_exit or ceil_exit:
                     exit_reason = risk_exit.reason if risk_exit.should_exit else ceil_reason

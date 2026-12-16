@@ -66,7 +66,7 @@ logging:
   level: INFO
   trade_log_csv: logs/trades.csv
 
-# Active strategy arm (persisted in data/portfolio_state.json at $10k starting capital)
+# Active strategy arms (7%, 8%, 9%, 10% trailing stop on RSI >= 70; $10k each in data/portfolio_state.json)
 arms:
   - name: floor40_ceil70_trail7
     label: "40 / 70 (7% Trail)"
@@ -75,4 +75,25 @@ arms:
     rsi_overbought: 70.0
     ceiling_exit_mode: trail_on_ceiling
     ceiling_stop_pct: 0.07
+  - name: floor40_ceil70_trail8
+    label: "40 / 70 (8% Trail)"
+    description: "Buy RSI <= 40 above 200-SMA, arm 8% trailing stop once RSI >= 70"
+    rsi_oversold: 40.0
+    rsi_overbought: 70.0
+    ceiling_exit_mode: trail_on_ceiling
+    ceiling_stop_pct: 0.08
+  - name: floor40_ceil70_trail9
+    label: "40 / 70 (9% Trail)"
+    description: "Buy RSI <= 40 above 200-SMA, arm 9% trailing stop once RSI >= 70"
+    rsi_oversold: 40.0
+    rsi_overbought: 70.0
+    ceiling_exit_mode: trail_on_ceiling
+    ceiling_stop_pct: 0.09
+  - name: floor40_ceil70_trail10
+    label: "40 / 70 (10% Trail)"
+    description: "Buy RSI <= 40 above 200-SMA, arm 10% trailing stop once RSI >= 70"
+    rsi_oversold: 40.0
+    rsi_overbought: 70.0
+    ceiling_exit_mode: trail_on_ceiling
+    ceiling_stop_pct: 0.10
 

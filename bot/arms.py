@@ -100,24 +100,27 @@ def _run_single_arm(
                 h["peak_price"] = round(max(float(h.get("peak_price", h["avg_entry_price"])), current_price), 4)
                 h["unrealized_pl"] = round((current_price - float(h["avg_entry_price"])) * float(h["qty"]), 2)
 
-                risk_check = risk.check_exit_rules(
-                    entry_price=float(h["avg_entry_price"]),
-                    current_price=current_price,
-                    highest_price_since_entry=float(h["peak_price"]),
-                )
                 ceil_exit = False
                 ceil_reason = ""
+                trig = bool(h.get("ceiling_triggered", False))
                 if pd.notna(signal.rsi):
                     ceil_exit, ceil_reason, trig, c_peak = evaluate_ceiling_exit(
                         config=arm_strategy,
                         price=current_price,
                         rsi=signal.rsi,
                         trend_sma=signal.trend_sma,
-                        ceiling_triggered=bool(h.get("ceiling_triggered", False)),
+                        ceiling_triggered=trig,
                         ceiling_peak=float(h.get("ceiling_peak", 0.0)),
                     )
                     h["ceiling_triggered"] = trig
                     h["ceiling_peak"] = round(c_peak, 4)
+
+                use_generic_trail = not (arm_strategy.ceiling_exit_mode == "trail_on_ceiling" and trig)
+                risk_check = risk.check_exit_rules(
+                    entry_price=float(h["avg_entry_price"]),
+                    current_price=current_price,
+                    highest_price_since_entry=float(h["peak_price"]) if use_generic_trail else None,
+                )
 
                 if risk_check.should_exit or ceil_exit:
                     reason = risk_check.reason if risk_check.should_exit else ceil_reason
