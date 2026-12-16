@@ -41,7 +41,7 @@ jobs:
       - name: Run historical backtest on Yahoo Finance daily bars
         run: |
           if [ "${{ inputs.stress_test }}" = "true" ]; then
-            python scripts/stress_test.py
+            python scripts/stress_test.py --config "${{ inputs.config }}"
           else
             START_DATE=$(python -c "from datetime import date, timedelta; print((date.today() - timedelta(days=int('${{ inputs.lookback_days }}'))).isoformat())")
             echo "=== Backtest: ${START_DATE} -> today | mode=${{ inputs.mode }} | capital=\$${{ inputs.capital }} | config=${{ inputs.config }} ==="

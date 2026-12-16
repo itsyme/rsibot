@@ -29,7 +29,13 @@ def _slice_bars(bars: dict[str, pd.DataFrame], end: str | None) -> dict[str, pd.
 
 
 def main() -> None:
-    cfg = load_config("config.yaml")
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Overfitting & regime stress test")
+    parser.add_argument("--config", default="config.yaml", help="Config YAML path")
+    args = parser.parse_args()
+
+    cfg = load_config(args.config)
     fetch_symbols = list(cfg.symbols)
     for arm in cfg.arms:
         if arm.idle_cash_mode != "none" and arm.idle_cash_etf not in fetch_symbols:
