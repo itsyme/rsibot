@@ -23,10 +23,7 @@ def _bars(closes: list[float]) -> pd.DataFrame:
 
 def test_config_loads_pos4_and_recovery_arms():
     cfg = load_config("config.yaml")
-    assert cfg.symbols == [
-        "SPY", "QQQ", "IWM", "EFA", "GLD", "TLT", "DBC", "UUP",
-        "XLK", "XLF", "XLV", "XLE", "XLI", "XLP", "VNQ", "EEM",
-    ]
+    assert cfg.symbols == ["SPY", "QQQ", "IWM", "EFA", "GLD", "TLT", "DBC", "UUP"]
     assert cfg.risk.stop_loss_pct == 0.03
     assert cfg.risk.max_open_positions == 4
     assert cfg.risk.position_size_pct == 0.25

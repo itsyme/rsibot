@@ -3,7 +3,7 @@
 # Execution mode: "paper" (default, safe) or "live" (requires --live CLI flag too)
 mode: paper
 
-# Diversified 16-ETF universe (broad indexes + uncorrelated hedges + US sectors & EM)
+# Diversified 8-ETF universe (broad indexes + uncorrelated/downtrend hedges)
 symbols:
   - SPY  # S&P 500 (US Large Cap)
   - QQQ  # Nasdaq-100 (US Growth / Tech)
@@ -13,14 +13,6 @@ symbols:
   - TLT  # 20+ Year US Treasuries (recession / risk-off hedge)
   - DBC  # Broad Commodities (inflation / stagflation hedge)
   - UUP  # US Dollar Index (risk-off / rate-hike hedge)
-  - XLK  # US Technology Sector
-  - XLF  # US Financials Sector
-  - XLV  # US Healthcare Sector
-  - XLE  # US Energy Sector
-  - XLI  # US Industrials Sector
-  - XLP  # US Consumer Staples (defensive)
-  - VNQ  # US Real Estate / REITs
-  - EEM  # Emerging Markets Equities
 
 strategy:
   # Strategy mode:

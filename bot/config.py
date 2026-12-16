@@ -165,7 +165,6 @@ def default_arms() -> list[ArmConfig]:
 
 DEFAULT_SYMBOLS: list[str] = [
     "SPY", "QQQ", "IWM", "EFA", "GLD", "TLT", "DBC", "UUP",
-    "XLK", "XLF", "XLV", "XLE", "XLI", "XLP", "VNQ", "EEM",
 ]
 
 
