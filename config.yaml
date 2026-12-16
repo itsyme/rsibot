@@ -61,26 +61,89 @@ logging:
   level: INFO
   trade_log_csv: logs/trades.csv
 
-# 4 parallel arms: Top 4 from 10-year backtest (persisted in data/portfolio_state.json at $10k each)
+# 12 parallel arms: 4 base floor/ceiling pairs x 3 ceiling exit styles (persisted in data/portfolio_state.json at $10k each)
 arms:
+  # --- Floor 40 / Ceil 75 ---
   - name: floor40_ceil75
     label: "Floor 40 / Ceil 75"
-    description: "Top #1: Buy RSI <= 40, exit >= 75"
+    description: "Buy RSI <= 40, sell immediately at RSI >= 75"
     rsi_oversold: 40.0
     rsi_overbought: 75.0
+    ceiling_exit_mode: immediate
+  - name: floor40_ceil75_trail2
+    label: "Floor 40 / Ceil 75 (2% Trail)"
+    description: "Buy RSI <= 40, arm 2% trailing stop once RSI >= 75"
+    rsi_oversold: 40.0
+    rsi_overbought: 75.0
+    ceiling_exit_mode: trail_on_ceiling
+    ceiling_stop_pct: 0.02
+  - name: floor40_ceil75_crossunder
+    label: "Floor 40 / Ceil 75 (Cross Under)"
+    description: "Buy RSI <= 40, sell when RSI drops back <= 75"
+    rsi_oversold: 40.0
+    rsi_overbought: 75.0
+    ceiling_exit_mode: cross_under
+
+  # --- Floor 45 / Ceil 75 ---
   - name: floor45_ceil75
     label: "Floor 45 / Ceil 75"
-    description: "Top #2: Buy RSI <= 45, exit >= 75"
+    description: "Buy RSI <= 45, sell immediately at RSI >= 75"
     rsi_oversold: 45.0
     rsi_overbought: 75.0
+    ceiling_exit_mode: immediate
+  - name: floor45_ceil75_trail2
+    label: "Floor 45 / Ceil 75 (2% Trail)"
+    description: "Buy RSI <= 45, arm 2% trailing stop once RSI >= 75"
+    rsi_oversold: 45.0
+    rsi_overbought: 75.0
+    ceiling_exit_mode: trail_on_ceiling
+    ceiling_stop_pct: 0.02
+  - name: floor45_ceil75_crossunder
+    label: "Floor 45 / Ceil 75 (Cross Under)"
+    description: "Buy RSI <= 45, sell when RSI drops back <= 75"
+    rsi_oversold: 45.0
+    rsi_overbought: 75.0
+    ceiling_exit_mode: cross_under
+
+  # --- Floor 40 / Ceil 70 ---
   - name: floor40_ceil70
     label: "Floor 40 / Ceil 70"
-    description: "Top #3: Buy RSI <= 40, exit >= 70"
+    description: "Buy RSI <= 40, sell immediately at RSI >= 70"
     rsi_oversold: 40.0
     rsi_overbought: 70.0
+    ceiling_exit_mode: immediate
+  - name: floor40_ceil70_trail2
+    label: "Floor 40 / Ceil 70 (2% Trail)"
+    description: "Buy RSI <= 40, arm 2% trailing stop once RSI >= 70"
+    rsi_oversold: 40.0
+    rsi_overbought: 70.0
+    ceiling_exit_mode: trail_on_ceiling
+    ceiling_stop_pct: 0.02
+  - name: floor40_ceil70_crossunder
+    label: "Floor 40 / Ceil 70 (Cross Under)"
+    description: "Buy RSI <= 40, sell when RSI drops back <= 70"
+    rsi_oversold: 40.0
+    rsi_overbought: 70.0
+    ceiling_exit_mode: cross_under
+
+  # --- Floor 45 / Ceil 70 ---
   - name: floor45_ceil70
     label: "Floor 45 / Ceil 70"
-    description: "Top #4: Buy RSI <= 45, exit >= 70"
+    description: "Buy RSI <= 45, sell immediately at RSI >= 70"
     rsi_oversold: 45.0
     rsi_overbought: 70.0
+    ceiling_exit_mode: immediate
+  - name: floor45_ceil70_trail2
+    label: "Floor 45 / Ceil 70 (2% Trail)"
+    description: "Buy RSI <= 45, arm 2% trailing stop once RSI >= 70"
+    rsi_oversold: 45.0
+    rsi_overbought: 70.0
+    ceiling_exit_mode: trail_on_ceiling
+    ceiling_stop_pct: 0.02
+  - name: floor45_ceil70_crossunder
+    label: "Floor 45 / Ceil 70 (Cross Under)"
+    description: "Buy RSI <= 45, sell when RSI drops back <= 70"
+    rsi_oversold: 45.0
+    rsi_overbought: 70.0
+    ceiling_exit_mode: cross_under
 

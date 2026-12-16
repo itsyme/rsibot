@@ -271,3 +271,76 @@ class DailyRSIStrategy:
             trend_sma=trend_sma,
             reason=f"Neutral RSI {rsi:.1f}",
         )
+
+
+def evaluate_ceiling_exit(
+    config: StrategyConfig,
+    price: float,
+    rsi: float,
+    trend_sma: float | None,
+    ceiling_triggered: bool = False,
+    ceiling_peak: float = 0.0,
+) -> tuple[bool, str, bool, float]:
+    """Evaluate stateful strategy exit (trend break + ceiling exit mode) for an open position.
+
+    Supports three `ceiling_exit_mode` behaviors:
+      - `immediate`: exit as soon as `rsi >= rsi_overbought`.
+      - `trail_on_ceiling`: arm a trailing stop (`ceiling_stop_pct`, e.g. 2%) once `rsi >= rsi_overbought`.
+      - `cross_under`: hold while `rsi > rsi_overbought` and exit when RSI drops back `<= rsi_overbought`.
+
+    Returns:
+        (should_exit, reason, new_ceiling_triggered, new_ceiling_peak)
+    """
+    if config.mode == "momentum":
+        if rsi <= config.rsi_momentum_exit:
+            return True, f"Momentum faded: RSI {rsi:.1f} <= {config.rsi_momentum_exit:.1f}", ceiling_triggered, ceiling_peak
+        return False, "", ceiling_triggered, ceiling_peak
+
+    # Trend-break exit for momentum_pullback
+    if config.mode == "momentum_pullback" and config.use_trend_filter and trend_sma is not None and price < trend_sma:
+        return (
+            True,
+            f"Price {price:.2f} broke below {config.trend_sma_period}-SMA ({trend_sma:.2f})",
+            ceiling_triggered,
+            ceiling_peak,
+        )
+
+    exit_mode = config.ceiling_exit_mode
+
+    if exit_mode == "immediate":
+        if rsi >= config.rsi_overbought:
+            return True, f"RSI {rsi:.1f} >= overbought {config.rsi_overbought:.1f}", True, max(ceiling_peak, price)
+        return False, "", ceiling_triggered, ceiling_peak
+
+    if exit_mode == "trail_on_ceiling":
+        if not ceiling_triggered:
+            if rsi >= config.rsi_overbought:
+                return False, "", True, price
+            return False, "", False, ceiling_peak
+        new_peak = max(ceiling_peak, price)
+        stop_price = new_peak * (1.0 - config.ceiling_stop_pct)
+        if price <= stop_price:
+            return (
+                True,
+                f"Ceiling {config.ceiling_stop_pct:.0%} trailing stop hit: {price:.2f} <= {stop_price:.2f} (peak {new_peak:.2f})",
+                True,
+                new_peak,
+            )
+        return False, "", True, new_peak
+
+    if exit_mode == "cross_under":
+        if not ceiling_triggered:
+            if rsi >= config.rsi_overbought:
+                return False, "", True, max(ceiling_peak, price)
+            return False, "", False, ceiling_peak
+        if rsi <= config.rsi_overbought:
+            return (
+                True,
+                f"RSI crossed back down to ceiling: {rsi:.1f} <= {config.rsi_overbought:.1f}",
+                True,
+                max(ceiling_peak, price),
+            )
+        return False, "", True, max(ceiling_peak, price)
+
+    raise ValueError(f"Unsupported ceiling_exit_mode: {exit_mode!r}")
+

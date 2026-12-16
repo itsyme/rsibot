@@ -13,7 +13,7 @@ from bot.config import BotConfig, VALID_STRATEGY_MODES
 from bot.earnings import is_in_earnings_season
 from bot.indicators import add_indicators
 from bot.risk import RiskManager
-from bot.strategy import DailyRSIStrategy, SignalAction
+from bot.strategy import DailyRSIStrategy, SignalAction, evaluate_ceiling_exit
 
 logger = logging.getLogger(__name__)
 
@@ -253,8 +253,19 @@ def run_backtest(
                     current_price=price,
                     highest_price_since_entry=pos["peak_price"],
                 )
-                if risk_exit.should_exit or sig.action == SignalAction.SELL:
-                    exit_reason = risk_exit.reason if risk_exit.should_exit else sig.reason
+                ceil_exit, ceil_reason, trig, c_peak = evaluate_ceiling_exit(
+                    config=config.strategy,
+                    price=price,
+                    rsi=rsi,
+                    trend_sma=trend_sma,
+                    ceiling_triggered=pos["ceiling_triggered"],
+                    ceiling_peak=pos["ceiling_peak"],
+                )
+                pos["ceiling_triggered"] = trig
+                pos["ceiling_peak"] = c_peak
+
+                if risk_exit.should_exit or ceil_exit:
+                    exit_reason = risk_exit.reason if risk_exit.should_exit else ceil_reason
                     proceeds = pos["qty"] * price * (1.0 - fee_rate)
                     cost_basis = pos["qty"] * pos["entry_price"]
                     pnl = proceeds - cost_basis
@@ -302,6 +313,8 @@ def run_backtest(
                 "entry_price": price,
                 "entry_date": dt,
                 "peak_price": price,
+                "ceiling_triggered": False,
+                "ceiling_peak": 0.0,
             }
 
         # 4. Record end-of-day equity
@@ -385,6 +398,8 @@ def compare_arms(
             rsi_oversold=arm.rsi_oversold,
             rsi_overbought=arm.rsi_overbought,
             pause_during_earnings=arm.pause_during_earnings,
+            ceiling_exit_mode=arm.ceiling_exit_mode,
+            ceiling_stop_pct=arm.ceiling_stop_pct,
         )
         arm_cfg = replace(config, strategy=arm_strat)
         res = run_backtest(arm_cfg, bars_by_symbol, initial_capital=initial_capital, eval_start=eval_start)

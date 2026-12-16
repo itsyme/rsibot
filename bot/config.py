@@ -12,6 +12,8 @@ from dotenv import load_dotenv
 
 StrategyMode = Literal["momentum", "momentum_pullback", "mean_reversion"]
 VALID_STRATEGY_MODES: tuple[str, ...] = ("momentum", "momentum_pullback", "mean_reversion")
+CeilingExitMode = Literal["immediate", "trail_on_ceiling", "cross_under"]
+VALID_CEILING_EXIT_MODES: tuple[str, ...] = ("immediate", "trail_on_ceiling", "cross_under")
 
 
 @dataclass
@@ -26,6 +28,8 @@ class StrategyConfig:
     use_trend_filter: bool = True
     trend_sma_period: int = 200
     pause_during_earnings: bool = False
+    ceiling_exit_mode: CeilingExitMode = "immediate"
+    ceiling_stop_pct: float = 0.02
 
     def validate(self) -> None:
         if self.mode not in VALID_STRATEGY_MODES:
@@ -40,6 +44,10 @@ class StrategyConfig:
             raise ValueError("Must satisfy 0 < rsi_momentum_exit < rsi_momentum_entry < 100.")
         if self.trend_sma_period < 2:
             raise ValueError("strategy.trend_sma_period must be >= 2.")
+        if self.ceiling_exit_mode not in VALID_CEILING_EXIT_MODES:
+            raise ValueError(f"Invalid ceiling_exit_mode={self.ceiling_exit_mode!r}.")
+        if not (0 < self.ceiling_stop_pct < 1):
+            raise ValueError("strategy.ceiling_stop_pct must be in (0, 1).")
 
 
 @dataclass
@@ -94,6 +102,8 @@ class ArmConfig:
     description: str = ""
     mode: StrategyMode | None = None
     pause_during_earnings: bool = False
+    ceiling_exit_mode: CeilingExitMode = "immediate"
+    ceiling_stop_pct: float = 0.02
 
     def validate(self) -> None:
         if not self.name.strip():
@@ -102,15 +112,53 @@ class ArmConfig:
             raise ValueError(f"Arm {self.name!r}: must satisfy 0 < rsi_oversold < rsi_overbought < 100.")
         if self.mode is not None and self.mode not in VALID_STRATEGY_MODES:
             raise ValueError(f"Arm {self.name!r}: invalid mode {self.mode!r}.")
+        if self.ceiling_exit_mode not in VALID_CEILING_EXIT_MODES:
+            raise ValueError(f"Arm {self.name!r}: invalid ceiling_exit_mode {self.ceiling_exit_mode!r}.")
+        if not (0 < self.ceiling_stop_pct < 1):
+            raise ValueError(f"Arm {self.name!r}: ceiling_stop_pct must be in (0, 1).")
 
 
 def default_arms() -> list[ArmConfig]:
-    return [
-        ArmConfig("floor40_ceil75", "Floor 40 / Ceil 75", 40.0, 75.0, "Top #1: Buy RSI <= 40, exit >= 75"),
-        ArmConfig("floor45_ceil75", "Floor 45 / Ceil 75", 45.0, 75.0, "Top #2: Buy RSI <= 45, exit >= 75"),
-        ArmConfig("floor40_ceil70", "Floor 40 / Ceil 70", 40.0, 70.0, "Top #3: Buy RSI <= 40, exit >= 70"),
-        ArmConfig("floor45_ceil70", "Floor 45 / Ceil 70", 45.0, 70.0, "Top #4: Buy RSI <= 45, exit >= 70"),
+    base = [
+        ("floor40_ceil75", "Floor 40 / Ceil 75", 40.0, 75.0),
+        ("floor45_ceil75", "Floor 45 / Ceil 75", 45.0, 75.0),
+        ("floor40_ceil70", "Floor 40 / Ceil 70", 40.0, 70.0),
+        ("floor45_ceil70", "Floor 45 / Ceil 70", 45.0, 70.0),
     ]
+    arms: list[ArmConfig] = []
+    for name, label, floor_v, ceil_v in base:
+        arms.append(
+            ArmConfig(
+                name,
+                label,
+                floor_v,
+                ceil_v,
+                f"Buy RSI <= {floor_v:.0f}, sell immediately at RSI >= {ceil_v:.0f}",
+                ceiling_exit_mode="immediate",
+            )
+        )
+        arms.append(
+            ArmConfig(
+                f"{name}_trail2",
+                f"{label} (2% Trail)",
+                floor_v,
+                ceil_v,
+                f"Buy RSI <= {floor_v:.0f}, arm 2% trailing stop once RSI >= {ceil_v:.0f}",
+                ceiling_exit_mode="trail_on_ceiling",
+                ceiling_stop_pct=0.02,
+            )
+        )
+        arms.append(
+            ArmConfig(
+                f"{name}_crossunder",
+                f"{label} (Cross Under)",
+                floor_v,
+                ceil_v,
+                f"Buy RSI <= {floor_v:.0f}, sell when RSI drops back <= {ceil_v:.0f}",
+                ceiling_exit_mode="cross_under",
+            )
+        )
+    return arms
 
 
 @dataclass

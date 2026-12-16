@@ -21,6 +21,8 @@ def _empty_arm_record(arm: ArmConfig, initial_cash: float) -> dict:
         "description": arm.description,
         "rsi_oversold": arm.rsi_oversold,
         "rsi_overbought": arm.rsi_overbought,
+        "ceiling_exit_mode": arm.ceiling_exit_mode,
+        "ceiling_stop_pct": arm.ceiling_stop_pct,
         "pause_during_earnings": arm.pause_during_earnings,
         "initial_equity": round(float(initial_cash), 2),
         "peak_equity": round(float(initial_cash), 2),

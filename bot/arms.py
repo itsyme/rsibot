@@ -18,7 +18,7 @@ from bot.paper_broker import LocalPaperBroker
 from bot.risk import RiskManager
 from bot.runner import ExecutedAction
 from bot.store import DEFAULT_STORE_PATH, JsonPortfolioStore
-from bot.strategy import DailyRSIStrategy, SignalAction, TradeSignal
+from bot.strategy import DailyRSIStrategy, SignalAction, TradeSignal, evaluate_ceiling_exit
 
 logger = logging.getLogger(__name__)
 
@@ -63,6 +63,9 @@ def _run_single_arm(
         mode=arm.mode or config.strategy.mode,
         rsi_oversold=arm.rsi_oversold,
         rsi_overbought=arm.rsi_overbought,
+        pause_during_earnings=arm.pause_during_earnings,
+        ceiling_exit_mode=arm.ceiling_exit_mode,
+        ceiling_stop_pct=arm.ceiling_stop_pct,
     )
     strategy = DailyRSIStrategy(arm_strategy)
     risk = RiskManager(config.risk)
@@ -101,8 +104,22 @@ def _run_single_arm(
                     current_price=current_price,
                     highest_price_since_entry=float(h["peak_price"]),
                 )
-                if risk_check.should_exit or signal.action == SignalAction.SELL:
-                    reason = risk_check.reason if risk_check.should_exit else signal.reason
+                ceil_exit = False
+                ceil_reason = ""
+                if pd.notna(signal.rsi):
+                    ceil_exit, ceil_reason, trig, c_peak = evaluate_ceiling_exit(
+                        config=arm_strategy,
+                        price=current_price,
+                        rsi=signal.rsi,
+                        trend_sma=signal.trend_sma,
+                        ceiling_triggered=bool(h.get("ceiling_triggered", False)),
+                        ceiling_peak=float(h.get("ceiling_peak", 0.0)),
+                    )
+                    h["ceiling_triggered"] = trig
+                    h["ceiling_peak"] = round(c_peak, 4)
+
+                if risk_check.should_exit or ceil_exit:
+                    reason = risk_check.reason if risk_check.should_exit else ceil_reason
                     qty = float(h["qty"])
                     order_id = "DRY_RUN" if dry_run else f"ARM-SELL-{uuid.uuid4().hex[:8]}"
                     action = ExecutedAction(
@@ -157,6 +174,8 @@ def _run_single_arm(
             "peak_price": round(signal.price, 4),
             "last_price": round(signal.price, 4),
             "unrealized_pl": 0.0,
+            "ceiling_triggered": False,
+            "ceiling_peak": 0.0,
         }
 
     # Phase 3: Compute end-of-day portfolio metrics and update arm_rec in memory
