@@ -1,4 +1,4 @@
-# Experiment: RSI Recovery Floor Sweep (30, 35, 40, 45, 50) x T-Bill & SPY>200
+# Experiment: RSI Recovery Floor Peak Sweep (48, 50, 52, 55, 58, 60) x T-Bill & SPY>200
 mode: paper
 
 symbols:
@@ -14,7 +14,7 @@ symbols:
 strategy:
   mode: momentum_pullback
   rsi_period: 14
-  rsi_oversold: 40.0
+  rsi_oversold: 50.0
   rsi_overbought: 70.0
   ceiling_exit_mode: trail_on_ceiling
   ceiling_stop_pct: 0.09
@@ -32,40 +32,10 @@ risk:
   allow_fractional: false
 
 arms:
-  # T-Bill (BIL) idle-cash sweep across RSI floors 30..50
-  - name: f30_tbill
-    label: "Floor 30 — Rec + T-Bill"
-    rsi_oversold: 30.0
-    rsi_overbought: 70.0
-    ceiling_exit_mode: trail_on_ceiling
-    ceiling_stop_pct: 0.09
-    max_open_positions: 4
-    position_size_pct: 0.25
-    require_rsi_recovery: true
-    idle_cash_mode: tbill
-  - name: f35_tbill
-    label: "Floor 35 — Rec + T-Bill"
-    rsi_oversold: 35.0
-    rsi_overbought: 70.0
-    ceiling_exit_mode: trail_on_ceiling
-    ceiling_stop_pct: 0.09
-    max_open_positions: 4
-    position_size_pct: 0.25
-    require_rsi_recovery: true
-    idle_cash_mode: tbill
-  - name: f40_tbill
-    label: "Floor 40 — Rec + T-Bill"
-    rsi_oversold: 40.0
-    rsi_overbought: 70.0
-    ceiling_exit_mode: trail_on_ceiling
-    ceiling_stop_pct: 0.09
-    max_open_positions: 4
-    position_size_pct: 0.25
-    require_rsi_recovery: true
-    idle_cash_mode: tbill
-  - name: f45_tbill
-    label: "Floor 45 — Rec + T-Bill"
-    rsi_oversold: 45.0
+  # T-Bill (BIL) idle-cash sweep across RSI floors 48..60
+  - name: f48_tbill
+    label: "Floor 48 — Rec + T-Bill"
+    rsi_oversold: 48.0
     rsi_overbought: 70.0
     ceiling_exit_mode: trail_on_ceiling
     ceiling_stop_pct: 0.09
@@ -83,41 +53,51 @@ arms:
     position_size_pct: 0.25
     require_rsi_recovery: true
     idle_cash_mode: tbill
+  - name: f52_tbill
+    label: "Floor 52 — Rec + T-Bill"
+    rsi_oversold: 52.0
+    rsi_overbought: 70.0
+    ceiling_exit_mode: trail_on_ceiling
+    ceiling_stop_pct: 0.09
+    max_open_positions: 4
+    position_size_pct: 0.25
+    require_rsi_recovery: true
+    idle_cash_mode: tbill
+  - name: f55_tbill
+    label: "Floor 55 — Rec + T-Bill"
+    rsi_oversold: 55.0
+    rsi_overbought: 70.0
+    ceiling_exit_mode: trail_on_ceiling
+    ceiling_stop_pct: 0.09
+    max_open_positions: 4
+    position_size_pct: 0.25
+    require_rsi_recovery: true
+    idle_cash_mode: tbill
+  - name: f58_tbill
+    label: "Floor 58 — Rec + T-Bill"
+    rsi_oversold: 58.0
+    rsi_overbought: 70.0
+    ceiling_exit_mode: trail_on_ceiling
+    ceiling_stop_pct: 0.09
+    max_open_positions: 4
+    position_size_pct: 0.25
+    require_rsi_recovery: true
+    idle_cash_mode: tbill
+  - name: f60_tbill
+    label: "Floor 60 — Rec + T-Bill"
+    rsi_oversold: 60.0
+    rsi_overbought: 70.0
+    ceiling_exit_mode: trail_on_ceiling
+    ceiling_stop_pct: 0.09
+    max_open_positions: 4
+    position_size_pct: 0.25
+    require_rsi_recovery: true
+    idle_cash_mode: tbill
 
-  # SPY>200 (else BIL) idle-cash sweep across RSI floors 30..50
-  - name: f30_spy
-    label: "Floor 30 — Rec + SPY>200"
-    rsi_oversold: 30.0
-    rsi_overbought: 70.0
-    ceiling_exit_mode: trail_on_ceiling
-    ceiling_stop_pct: 0.09
-    max_open_positions: 4
-    position_size_pct: 0.25
-    require_rsi_recovery: true
-    idle_cash_mode: spy_trend_tbill
-  - name: f35_spy
-    label: "Floor 35 — Rec + SPY>200"
-    rsi_oversold: 35.0
-    rsi_overbought: 70.0
-    ceiling_exit_mode: trail_on_ceiling
-    ceiling_stop_pct: 0.09
-    max_open_positions: 4
-    position_size_pct: 0.25
-    require_rsi_recovery: true
-    idle_cash_mode: spy_trend_tbill
-  - name: f40_spy
-    label: "Floor 40 — Rec + SPY>200"
-    rsi_oversold: 40.0
-    rsi_overbought: 70.0
-    ceiling_exit_mode: trail_on_ceiling
-    ceiling_stop_pct: 0.09
-    max_open_positions: 4
-    position_size_pct: 0.25
-    require_rsi_recovery: true
-    idle_cash_mode: spy_trend_tbill
-  - name: f45_spy
-    label: "Floor 45 — Rec + SPY>200"
-    rsi_oversold: 45.0
+  # SPY>200 (else BIL) idle-cash sweep across RSI floors 48..60
+  - name: f48_spy
+    label: "Floor 48 — Rec + SPY>200"
+    rsi_oversold: 48.0
     rsi_overbought: 70.0
     ceiling_exit_mode: trail_on_ceiling
     ceiling_stop_pct: 0.09
@@ -128,6 +108,46 @@ arms:
   - name: f50_spy
     label: "Floor 50 — Rec + SPY>200"
     rsi_oversold: 50.0
+    rsi_overbought: 70.0
+    ceiling_exit_mode: trail_on_ceiling
+    ceiling_stop_pct: 0.09
+    max_open_positions: 4
+    position_size_pct: 0.25
+    require_rsi_recovery: true
+    idle_cash_mode: spy_trend_tbill
+  - name: f52_spy
+    label: "Floor 52 — Rec + SPY>200"
+    rsi_oversold: 52.0
+    rsi_overbought: 70.0
+    ceiling_exit_mode: trail_on_ceiling
+    ceiling_stop_pct: 0.09
+    max_open_positions: 4
+    position_size_pct: 0.25
+    require_rsi_recovery: true
+    idle_cash_mode: spy_trend_tbill
+  - name: f55_spy
+    label: "Floor 55 — Rec + SPY>200"
+    rsi_oversold: 55.0
+    rsi_overbought: 70.0
+    ceiling_exit_mode: trail_on_ceiling
+    ceiling_stop_pct: 0.09
+    max_open_positions: 4
+    position_size_pct: 0.25
+    require_rsi_recovery: true
+    idle_cash_mode: spy_trend_tbill
+  - name: f58_spy
+    label: "Floor 58 — Rec + SPY>200"
+    rsi_oversold: 58.0
+    rsi_overbought: 70.0
+    ceiling_exit_mode: trail_on_ceiling
+    ceiling_stop_pct: 0.09
+    max_open_positions: 4
+    position_size_pct: 0.25
+    require_rsi_recovery: true
+    idle_cash_mode: spy_trend_tbill
+  - name: f60_spy
+    label: "Floor 60 — Rec + SPY>200"
+    rsi_oversold: 60.0
     rsi_overbought: 70.0
     ceiling_exit_mode: trail_on_ceiling
     ceiling_stop_pct: 0.09
