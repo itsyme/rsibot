@@ -1,5 +1,5 @@
 {
-  "updated_at_utc": "2026-12-16T02:46:27.797590+00:00",
+  "updated_at_utc": "2026-12-16T02:49:00.935496+00:00",
   "last_run_date": null,
   "symbols": [
     "SPY",
@@ -13,46 +13,10 @@
   ],
   "strategy_mode": "momentum_pullback",
   "arms": {
-    "pos_3": {
-      "name": "pos_3",
-      "label": "Max 3 Pos (33.3% each)",
-      "description": "40/70 (9% Trail, 3% SL) with up to 3 concurrent positions",
-      "rsi_oversold": 40.0,
-      "rsi_overbought": 70.0,
-      "ceiling_exit_mode": "trail_on_ceiling",
-      "ceiling_stop_pct": 0.09,
-      "ceiling_crossunder_rsi": null,
-      "pause_during_earnings": false,
-      "initial_equity": 10000.0,
-      "peak_equity": 10000.0,
-      "cash": 10000.0,
-      "last_run_date": null,
-      "holdings": {},
-      "equity_history": [],
-      "trades": []
-    },
     "pos_4": {
       "name": "pos_4",
       "label": "Max 4 Pos (25.0% each)",
       "description": "40/70 (9% Trail, 3% SL) with up to 4 concurrent positions",
-      "rsi_oversold": 40.0,
-      "rsi_overbought": 70.0,
-      "ceiling_exit_mode": "trail_on_ceiling",
-      "ceiling_stop_pct": 0.09,
-      "ceiling_crossunder_rsi": null,
-      "pause_during_earnings": false,
-      "initial_equity": 10000.0,
-      "peak_equity": 10000.0,
-      "cash": 10000.0,
-      "last_run_date": null,
-      "holdings": {},
-      "equity_history": [],
-      "trades": []
-    },
-    "pos_5": {
-      "name": "pos_5",
-      "label": "Max 5 Pos (20.0% each)",
-      "description": "40/70 (9% Trail, 3% SL) with up to 5 concurrent positions",
       "rsi_oversold": 40.0,
       "rsi_overbought": 70.0,
       "ceiling_exit_mode": "trail_on_ceiling",

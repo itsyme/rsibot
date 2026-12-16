@@ -41,10 +41,10 @@ strategy:
   trend_sma_period: 200
 
 risk:
-  # Fraction of total account equity allocated per new position (0.20 = 20% across up to 5 open ETFs)
-  position_size_pct: 0.20
+  # Fraction of total account equity allocated per new position (0.25 = 25% across up to 4 open ETFs)
+  position_size_pct: 0.25
   # Maximum number of concurrent open positions
-  max_open_positions: 5
+  max_open_positions: 4
   # Hard stop-loss below entry price (0.03 = 3% stop-loss; set 0 to disable)
   stop_loss_pct: 0.03
   # Optional take-profit above entry price (e.g. 0.15 = 15%; set 0 to disable and rely on RSI exit)
@@ -66,17 +66,8 @@ logging:
   level: INFO
   trade_log_csv: logs/trades.csv
 
-# 3 live arms on 40/70 (9% Trail, 3% Base SL) across 8 diversified ETFs ($10k each in data/portfolio_state.json)
+# Active strategy arm: 40/70 (9% Trail, 3% Base SL), Max 4 Positions (25% each) across 8 diversified ETFs ($10k in data/portfolio_state.json)
 arms:
-  - name: pos_3
-    label: "Max 3 Pos (33.3% each)"
-    description: "40/70 (9% Trail, 3% SL) with up to 3 concurrent positions"
-    rsi_oversold: 40.0
-    rsi_overbought: 70.0
-    ceiling_exit_mode: trail_on_ceiling
-    ceiling_stop_pct: 0.09
-    max_open_positions: 3
-    position_size_pct: 0.3333
   - name: pos_4
     label: "Max 4 Pos (25.0% each)"
     description: "40/70 (9% Trail, 3% SL) with up to 4 concurrent positions"
@@ -86,13 +77,4 @@ arms:
     ceiling_stop_pct: 0.09
     max_open_positions: 4
     position_size_pct: 0.25
-  - name: pos_5
-    label: "Max 5 Pos (20.0% each)"
-    description: "40/70 (9% Trail, 3% SL) with up to 5 concurrent positions"
-    rsi_oversold: 40.0
-    rsi_overbought: 70.0
-    ceiling_exit_mode: trail_on_ceiling
-    ceiling_stop_pct: 0.09
-    max_open_positions: 5
-    position_size_pct: 0.20
 

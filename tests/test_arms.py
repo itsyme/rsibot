@@ -21,13 +21,17 @@ def _bars(closes: list[float]) -> pd.DataFrame:
     return pd.DataFrame({"close": closes}, index=idx)
 
 
-def test_config_loads_three_arms_with_3pct_stop_loss():
+def test_config_loads_single_pos4_arm_with_3pct_stop_loss():
     cfg = load_config("config.yaml")
     assert cfg.symbols == ["SPY", "QQQ", "IWM", "EFA", "GLD", "TLT", "DBC", "UUP"]
     assert cfg.risk.stop_loss_pct == 0.03
-    assert len(cfg.arms) == 3
-    assert [a.max_open_positions for a in cfg.arms] == [3, 4, 5]
-    assert all(a.ceiling_stop_pct == 0.09 for a in cfg.arms)
+    assert cfg.risk.max_open_positions == 4
+    assert cfg.risk.position_size_pct == 0.25
+    assert len(cfg.arms) == 1
+    assert cfg.arms[0].name == "pos_4"
+    assert cfg.arms[0].max_open_positions == 4
+    assert cfg.arms[0].position_size_pct == 0.25
+    assert cfg.arms[0].ceiling_stop_pct == 0.09
 
 
 def test_trailing_stop_on_ceiling_and_persistence(tmp_path):
@@ -48,7 +52,7 @@ def test_trailing_stop_on_ceiling_and_persistence(tmp_path):
     cfg = BotConfig(
         symbols=["SPY"],
         strategy=StrategyConfig(mode="mean_reversion", rsi_period=5, use_trend_filter=False),
-        risk=RiskConfig(position_size_pct=0.20, max_open_positions=5, stop_loss_pct=0.03, trailing_stop_pct=0.0),
+        risk=RiskConfig(position_size_pct=0.25, max_open_positions=4, stop_loss_pct=0.03, trailing_stop_pct=0.0),
     )
 
     dip = [100.0] * 10 + [98.0, 96.0, 94.0, 92.0, 90.0]
@@ -64,12 +68,12 @@ def test_trailing_stop_on_ceiling_and_persistence(tmp_path):
         bars_override={"SPY": _bars(dip)},
         clock_override=_open_clock(),
     )
-    assert len(day1) == 3
-    assert all(s.open_positions == 1 for s in day1)
-    by_name = {s.arm.name: s for s in day1}
-    assert by_name["pos_3"].cash < by_name["pos_5"].cash
+    assert len(day1) == 1
+    assert day1[0].arm.name == "pos_4"
+    assert day1[0].open_positions == 1
+    assert 7_400.0 <= day1[0].cash <= 7_600.0  # ~25% allocated
 
-    # Day 2: 3.5% drop triggers 3% base stop-loss on all 3 arms
+    # Day 2: 3.5% drop triggers 3% base stop-loss
     day2 = run_all_arms(
         cfg,
         store_path=store_file,
@@ -79,4 +83,4 @@ def test_trailing_stop_on_ceiling_and_persistence(tmp_path):
         bars_override={"SPY": _bars(dip + [86.8])},
         clock_override=_open_clock(),
     )
-    assert all(s.open_positions == 0 for s in day2)
+    assert day2[0].open_positions == 0

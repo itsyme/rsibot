@@ -136,17 +136,16 @@ class ArmConfig:
 def default_arms() -> list[ArmConfig]:
     return [
         ArmConfig(
-            f"pos_{n}",
-            f"Max {n} Pos ({100.0 / n:.1f}% each)",
+            "pos_4",
+            "Max 4 Pos (25.0% each)",
             40.0,
             70.0,
-            f"40/70 (9% Trail, 3% SL) with up to {n} concurrent positions",
+            "40/70 (9% Trail, 3% SL) with up to 4 concurrent positions",
             ceiling_exit_mode="trail_on_ceiling",
             ceiling_stop_pct=0.09,
-            max_open_positions=n,
-            position_size_pct=round(1.0 / n, 4),
-        )
-        for n in range(3, 6)
+            max_open_positions=4,
+            position_size_pct=0.25,
+        ),
     ]
 
 
