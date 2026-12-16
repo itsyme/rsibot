@@ -92,7 +92,13 @@ def test_runner_executes_buy_and_respects_dry_run(tmp_path):
     )
 
     broker = MockBroker(bars)
-    runner = DailyBotRunner(cfg, broker, state_path=tmp_path / "state.json")
+    runner = DailyBotRunner(
+        cfg,
+        broker,
+        state_path=tmp_path / "state.json",
+        equity_csv_path=tmp_path / "equity_history.csv",
+        live_dashboard_path=None,
+    )
 
     dry_actions = runner.run_once(dry_run=True)
     assert len(dry_actions) == 1
