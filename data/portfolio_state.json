@@ -1,5 +1,5 @@
 {
-  "updated_at_utc": "2026-12-16T02:11:19.564662+00:00",
+  "updated_at_utc": "2026-12-16T02:14:21.767851+00:00",
   "last_run_date": null,
   "symbols": [
     "SPY",
@@ -25,21 +25,6 @@
       "equity_history": [],
       "trades": []
     },
-    "floor40_ceil75_no_earnings": {
-      "name": "floor40_ceil75_no_earnings",
-      "label": "Floor 40 / Ceil 75 (No Earnings)",
-      "description": "Top #1 variant: pauses trading during US earnings season",
-      "rsi_oversold": 40.0,
-      "rsi_overbought": 75.0,
-      "pause_during_earnings": true,
-      "initial_equity": 10000.0,
-      "peak_equity": 10000.0,
-      "cash": 10000.0,
-      "last_run_date": null,
-      "holdings": {},
-      "equity_history": [],
-      "trades": []
-    },
     "floor45_ceil75": {
       "name": "floor45_ceil75",
       "label": "Floor 45 / Ceil 75",
@@ -47,21 +32,6 @@
       "rsi_oversold": 45.0,
       "rsi_overbought": 75.0,
       "pause_during_earnings": false,
-      "initial_equity": 10000.0,
-      "peak_equity": 10000.0,
-      "cash": 10000.0,
-      "last_run_date": null,
-      "holdings": {},
-      "equity_history": [],
-      "trades": []
-    },
-    "floor45_ceil75_no_earnings": {
-      "name": "floor45_ceil75_no_earnings",
-      "label": "Floor 45 / Ceil 75 (No Earnings)",
-      "description": "Top #2 variant: pauses trading during US earnings season",
-      "rsi_oversold": 45.0,
-      "rsi_overbought": 75.0,
-      "pause_during_earnings": true,
       "initial_equity": 10000.0,
       "peak_equity": 10000.0,
       "cash": 10000.0,
@@ -85,21 +55,6 @@
       "equity_history": [],
       "trades": []
     },
-    "floor40_ceil70_no_earnings": {
-      "name": "floor40_ceil70_no_earnings",
-      "label": "Floor 40 / Ceil 70 (No Earnings)",
-      "description": "Top #3 variant: pauses trading during US earnings season",
-      "rsi_oversold": 40.0,
-      "rsi_overbought": 70.0,
-      "pause_during_earnings": true,
-      "initial_equity": 10000.0,
-      "peak_equity": 10000.0,
-      "cash": 10000.0,
-      "last_run_date": null,
-      "holdings": {},
-      "equity_history": [],
-      "trades": []
-    },
     "floor45_ceil70": {
       "name": "floor45_ceil70",
       "label": "Floor 45 / Ceil 70",
@@ -107,21 +62,6 @@
       "rsi_oversold": 45.0,
       "rsi_overbought": 70.0,
       "pause_during_earnings": false,
-      "initial_equity": 10000.0,
-      "peak_equity": 10000.0,
-      "cash": 10000.0,
-      "last_run_date": null,
-      "holdings": {},
-      "equity_history": [],
-      "trades": []
-    },
-    "floor45_ceil70_no_earnings": {
-      "name": "floor45_ceil70_no_earnings",
-      "label": "Floor 45 / Ceil 70 (No Earnings)",
-      "description": "Top #4 variant: pauses trading during US earnings season",
-      "rsi_oversold": 45.0,
-      "rsi_overbought": 70.0,
-      "pause_during_earnings": true,
       "initial_equity": 10000.0,
       "peak_equity": 10000.0,
       "cash": 10000.0,

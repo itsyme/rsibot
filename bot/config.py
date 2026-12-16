@@ -107,41 +107,9 @@ class ArmConfig:
 def default_arms() -> list[ArmConfig]:
     return [
         ArmConfig("floor40_ceil75", "Floor 40 / Ceil 75", 40.0, 75.0, "Top #1: Buy RSI <= 40, exit >= 75"),
-        ArmConfig(
-            "floor40_ceil75_no_earnings",
-            "Floor 40 / Ceil 75 (No Earnings)",
-            40.0,
-            75.0,
-            "Top #1 variant: pauses trading during US earnings season",
-            pause_during_earnings=True,
-        ),
         ArmConfig("floor45_ceil75", "Floor 45 / Ceil 75", 45.0, 75.0, "Top #2: Buy RSI <= 45, exit >= 75"),
-        ArmConfig(
-            "floor45_ceil75_no_earnings",
-            "Floor 45 / Ceil 75 (No Earnings)",
-            45.0,
-            75.0,
-            "Top #2 variant: pauses trading during US earnings season",
-            pause_during_earnings=True,
-        ),
         ArmConfig("floor40_ceil70", "Floor 40 / Ceil 70", 40.0, 70.0, "Top #3: Buy RSI <= 40, exit >= 70"),
-        ArmConfig(
-            "floor40_ceil70_no_earnings",
-            "Floor 40 / Ceil 70 (No Earnings)",
-            40.0,
-            70.0,
-            "Top #3 variant: pauses trading during US earnings season",
-            pause_during_earnings=True,
-        ),
         ArmConfig("floor45_ceil70", "Floor 45 / Ceil 70", 45.0, 70.0, "Top #4: Buy RSI <= 45, exit >= 70"),
-        ArmConfig(
-            "floor45_ceil70_no_earnings",
-            "Floor 45 / Ceil 70 (No Earnings)",
-            45.0,
-            70.0,
-            "Top #4 variant: pauses trading during US earnings season",
-            pause_during_earnings=True,
-        ),
     ]
 
 
