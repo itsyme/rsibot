@@ -19,6 +19,10 @@ on:
         description: "Starting capital ($)"
         type: string
         default: "10000"
+      config:
+        description: "Config YAML path (default: config.yaml)"
+        type: string
+        default: "config.yaml"
 
 jobs:
   backtest:
@@ -30,8 +34,8 @@ jobs:
           python-version: "3.12"
           cache: "pip"
       - run: pip install -r requirements.txt
-      - name: Run 5-arm historical backtest on Yahoo Finance daily bars
+      - name: Run historical backtest on Yahoo Finance daily bars
         run: |
           START_DATE=$(python -c "from datetime import date, timedelta; print((date.today() - timedelta(days=int('${{ inputs.lookback_days }}'))).isoformat())")
-          echo "=== 5-Arm Backtest: ${START_DATE} -> today | mode=${{ inputs.mode }} | capital=\$${{ inputs.capital }} ==="
-          python main.py backtest --start "$START_DATE" --mode "${{ inputs.mode }}" --capital "${{ inputs.capital }}" --compare-arms
+          echo "=== Backtest: ${START_DATE} -> today | mode=${{ inputs.mode }} | capital=\$${{ inputs.capital }} | config=${{ inputs.config }} ==="
+          python main.py --config "${{ inputs.config }}" backtest --start "$START_DATE" --mode "${{ inputs.mode }}" --capital "${{ inputs.capital }}" --compare-arms
