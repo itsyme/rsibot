@@ -8,7 +8,14 @@ import sys
 from pathlib import Path
 
 from bot.arms import run_all_arms
-from bot.backtest import BacktestResult, compare_strategies, fetch_yfinance_bars, generate_demo_bars, run_backtest
+from bot.backtest import (
+    BacktestResult,
+    compare_arms,
+    compare_strategies,
+    fetch_yfinance_bars,
+    generate_demo_bars,
+    run_backtest,
+)
 from bot.broker import AlpacaBroker
 from bot.config import BotConfig, load_config
 from bot.dashboard import build_dashboard_payload, export_arms_dashboard, export_live_dashboard, render_dashboard_html
@@ -38,14 +45,14 @@ def apply_live_safeguard(config: BotConfig, live_flag: bool) -> None:
 
 def print_backtest_table(results: list[BacktestResult]) -> None:
     header = (
-        f"{'Mode':<20} {'Final Equity':>14} {'Total Ret':>10} {'CAGR':>8} "
+        f"{'Strategy / Arm':<24} {'Final Equity':>14} {'Total Ret':>10} {'CAGR':>8} "
         f"{'Sharpe':>7} {'Max DD':>9} {'Trades':>7} {'Win Rate':>9}"
     )
     print("\n" + header)
     print("-" * len(header))
     for r in results:
         print(
-            f"{r.strategy_mode:<20} "
+            f"{r.strategy_mode:<24} "
             f"${r.final_equity:>13,.2f} "
             f"{r.total_return_pct:>9.2f}% "
             f"{r.cagr_pct:>7.2f}% "
@@ -130,6 +137,11 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Compare momentum_pullback, momentum, and mean_reversion side-by-side",
     )
+    p_bt.add_argument(
+        "--compare-arms",
+        action="store_true",
+        help="Compare all 5 aggressiveness arms side-by-side",
+    )
     p_bt.add_argument("--demo", action="store_true", help="Use offline simulated market data")
 
     p_dash = subparsers.add_parser("dashboard", help="Generate a standalone interactive HTML results dashboard")
@@ -211,7 +223,9 @@ def main(argv: list[str] | None = None) -> int:
         else:
             print(f"Downloading daily bars for {', '.join(config.symbols)} starting {args.start}...")
             bars = fetch_yfinance_bars(config.symbols, start=args.start, end=args.end)
-        if args.compare:
+        if args.compare_arms:
+            results = compare_arms(config, bars, initial_capital=args.capital)
+        elif args.compare:
             results = compare_strategies(config, bars, initial_capital=args.capital)
         else:
             results = [run_backtest(config, bars, initial_capital=args.capital)]

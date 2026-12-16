@@ -356,3 +356,25 @@ def compare_strategies(
         mode_cfg = replace(config, strategy=replace(config.strategy, mode=mode))
         results.append(run_backtest(mode_cfg, bars_by_symbol, initial_capital=initial_capital))
     return results
+
+
+def compare_arms(
+    config: BotConfig,
+    bars_by_symbol: dict[str, pd.DataFrame],
+    initial_capital: float = 100_000.0,
+) -> list[BacktestResult]:
+    """Run historical backtests across all configured aggressiveness arms."""
+    results: list[BacktestResult] = []
+    for arm in config.arms:
+        arm_strat = replace(
+            config.strategy,
+            mode=arm.mode or config.strategy.mode,
+            rsi_oversold=arm.rsi_oversold,
+            rsi_overbought=arm.rsi_overbought,
+        )
+        arm_cfg = replace(config, strategy=arm_strat)
+        res = run_backtest(arm_cfg, bars_by_symbol, initial_capital=initial_capital)
+        res.strategy_mode = arm.label
+        results.append(res)
+    return results
+
