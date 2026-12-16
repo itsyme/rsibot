@@ -67,6 +67,7 @@ def _run_single_arm(
         ceiling_exit_mode=arm.ceiling_exit_mode,
         ceiling_stop_pct=arm.ceiling_stop_pct,
         ceiling_crossunder_rsi=arm.ceiling_crossunder_rsi,
+        require_rsi_recovery=arm.require_rsi_recovery,
     )
     arm_risk = replace(
         config.risk,

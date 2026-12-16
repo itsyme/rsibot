@@ -31,6 +31,7 @@ class StrategyConfig:
     ceiling_exit_mode: CeilingExitMode = "immediate"
     ceiling_stop_pct: float = 0.02
     ceiling_crossunder_rsi: float | None = None
+    require_rsi_recovery: bool = False
 
     def validate(self) -> None:
         if self.mode not in VALID_STRATEGY_MODES:
@@ -111,6 +112,7 @@ class ArmConfig:
     max_open_positions: int | None = None
     position_size_pct: float | None = None
     stop_loss_pct: float | None = None
+    require_rsi_recovery: bool = False
 
     def validate(self) -> None:
         if not self.name.strip():
@@ -145,6 +147,18 @@ def default_arms() -> list[ArmConfig]:
             ceiling_stop_pct=0.09,
             max_open_positions=4,
             position_size_pct=0.25,
+        ),
+        ArmConfig(
+            "pos_4_recovery",
+            "Max 4 Pos — RSI Recovery",
+            40.0,
+            70.0,
+            "40/70 (9% Trail, 3% SL), buys only when RSI turns up from <= 40",
+            ceiling_exit_mode="trail_on_ceiling",
+            ceiling_stop_pct=0.09,
+            max_open_positions=4,
+            position_size_pct=0.25,
+            require_rsi_recovery=True,
         ),
     ]
 

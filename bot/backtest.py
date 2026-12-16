@@ -249,11 +249,11 @@ def run_backtest(
             has_pos = sym in open_positions
             # Reuse the strategy's internal mode logic directly on precomputed values
             if config.strategy.mode == "momentum_pullback":
-                sig = strategy._eval_momentum_pullback(sym, price, rsi, trend_sma, has_pos)
+                sig = strategy._eval_momentum_pullback(sym, price, rsi, trend_sma, has_pos, prev_rsi=prev_rsi)
             elif config.strategy.mode == "momentum":
                 sig = strategy._eval_momentum(sym, price, rsi, prev_rsi, trend_sma, has_pos)
             else:
-                sig = strategy._eval_mean_reversion(sym, price, rsi, trend_sma, has_pos)
+                sig = strategy._eval_mean_reversion(sym, price, rsi, trend_sma, has_pos, prev_rsi=prev_rsi)
 
             if has_pos:
                 pos = open_positions[sym]
@@ -414,6 +414,7 @@ def compare_arms(
             ceiling_exit_mode=arm.ceiling_exit_mode,
             ceiling_stop_pct=arm.ceiling_stop_pct,
             ceiling_crossunder_rsi=arm.ceiling_crossunder_rsi,
+            require_rsi_recovery=arm.require_rsi_recovery,
         )
         arm_risk = replace(
             config.risk,

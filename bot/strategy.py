@@ -100,11 +100,11 @@ class DailyRSIStrategy:
         mode = self.config.mode
 
         if mode == "momentum_pullback":
-            return self._eval_momentum_pullback(symbol, price, rsi, trend_sma, has_open_position)
+            return self._eval_momentum_pullback(symbol, price, rsi, trend_sma, has_open_position, prev_rsi=prev_rsi)
         if mode == "momentum":
             return self._eval_momentum(symbol, price, rsi, prev_rsi, trend_sma, has_open_position)
         if mode == "mean_reversion":
-            return self._eval_mean_reversion(symbol, price, rsi, trend_sma, has_open_position)
+            return self._eval_mean_reversion(symbol, price, rsi, trend_sma, has_open_position, prev_rsi=prev_rsi)
 
         raise ValueError(f"Unsupported strategy mode: {mode}")
 
@@ -122,6 +122,7 @@ class DailyRSIStrategy:
         rsi: float,
         trend_sma: float | None,
         has_open_position: bool,
+        prev_rsi: float | None = None,
     ) -> TradeSignal:
         uptrend = self._in_uptrend(price, trend_sma)
 
@@ -153,7 +154,27 @@ class DailyRSIStrategy:
                 reason=f"Holding position (RSI {rsi:.1f})",
             )
 
-        if uptrend and rsi <= self.config.rsi_oversold:
+        if self.config.require_rsi_recovery:
+            if (
+                uptrend
+                and prev_rsi is not None
+                and pd.notna(prev_rsi)
+                and prev_rsi <= self.config.rsi_oversold
+                and rsi > prev_rsi
+            ):
+                return TradeSignal(
+                    symbol=symbol,
+                    action=SignalAction.BUY,
+                    price=price,
+                    rsi=rsi,
+                    trend_sma=trend_sma,
+                    reason=(
+                        f"Uptrend RSI recovery: {prev_rsi:.1f} -> {rsi:.1f} "
+                        f"(from <= {self.config.rsi_oversold:.1f}) above {self.config.trend_sma_period}-SMA"
+                    ),
+                    priority_score=100.0 - rsi,
+                )
+        elif uptrend and rsi <= self.config.rsi_oversold:
             # Lower RSI = deeper pullback in an uptrend = higher priority
             return TradeSignal(
                 symbol=symbol,
@@ -232,6 +253,7 @@ class DailyRSIStrategy:
         rsi: float,
         trend_sma: float | None,
         has_open_position: bool,
+        prev_rsi: float | None = None,
     ) -> TradeSignal:
         if has_open_position:
             if rsi >= self.config.rsi_overbought:
@@ -252,7 +274,18 @@ class DailyRSIStrategy:
                 reason=f"Holding mean-reversion position (RSI {rsi:.1f})",
             )
 
-        if rsi <= self.config.rsi_oversold:
+        if self.config.require_rsi_recovery:
+            if prev_rsi is not None and pd.notna(prev_rsi) and prev_rsi <= self.config.rsi_oversold and rsi > prev_rsi:
+                return TradeSignal(
+                    symbol=symbol,
+                    action=SignalAction.BUY,
+                    price=price,
+                    rsi=rsi,
+                    trend_sma=trend_sma,
+                    reason=f"Oversold RSI recovery: {prev_rsi:.1f} -> {rsi:.1f} (from <= {self.config.rsi_oversold:.1f})",
+                    priority_score=100.0 - rsi,
+                )
+        elif rsi <= self.config.rsi_oversold:
             return TradeSignal(
                 symbol=symbol,
                 action=SignalAction.BUY,

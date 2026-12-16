@@ -21,17 +21,15 @@ def _bars(closes: list[float]) -> pd.DataFrame:
     return pd.DataFrame({"close": closes}, index=idx)
 
 
-def test_config_loads_single_pos4_arm_with_3pct_stop_loss():
+def test_config_loads_pos4_and_recovery_arms():
     cfg = load_config("config.yaml")
     assert cfg.symbols == ["SPY", "QQQ", "IWM", "EFA", "GLD", "TLT", "DBC", "UUP"]
     assert cfg.risk.stop_loss_pct == 0.03
     assert cfg.risk.max_open_positions == 4
     assert cfg.risk.position_size_pct == 0.25
-    assert len(cfg.arms) == 1
-    assert cfg.arms[0].name == "pos_4"
-    assert cfg.arms[0].max_open_positions == 4
-    assert cfg.arms[0].position_size_pct == 0.25
-    assert cfg.arms[0].ceiling_stop_pct == 0.09
+    assert [a.name for a in cfg.arms] == ["pos_4", "pos_4_recovery"]
+    assert [a.require_rsi_recovery for a in cfg.arms] == [False, True]
+    assert all(a.max_open_positions == 4 and a.position_size_pct == 0.25 and a.ceiling_stop_pct == 0.09 for a in cfg.arms)
 
 
 def test_trailing_stop_on_ceiling_and_persistence(tmp_path):
@@ -59,6 +57,7 @@ def test_trailing_stop_on_ceiling_and_persistence(tmp_path):
     store_file = tmp_path / "portfolio_state.json"
     dash_html = tmp_path / "live_dashboard.html"
 
+    # Day 1: RSI is falling below 40 -> pos_4 buys immediately, pos_4_recovery waits
     day1 = run_all_arms(
         cfg,
         store_path=store_file,
@@ -68,19 +67,33 @@ def test_trailing_stop_on_ceiling_and_persistence(tmp_path):
         bars_override={"SPY": _bars(dip)},
         clock_override=_open_clock(),
     )
-    assert len(day1) == 1
-    assert day1[0].arm.name == "pos_4"
-    assert day1[0].open_positions == 1
-    assert 7_400.0 <= day1[0].cash <= 7_600.0  # ~25% allocated
+    by1 = {s.arm.name: s for s in day1}
+    assert by1["pos_4"].open_positions == 1
+    assert 7_400.0 <= by1["pos_4"].cash <= 7_600.0  # ~25% allocated
+    assert by1["pos_4_recovery"].open_positions == 0
 
-    # Day 2: 3.5% drop triggers 3% base stop-loss
+    # Day 2: price bounces slightly (RSI turns up from <= 40) -> pos_4_recovery enters
     day2 = run_all_arms(
         cfg,
         store_path=store_file,
         live_dashboard_path=dash_html,
         initial_cash=10_000.0,
         trading_date_override="2025-03-04",
-        bars_override={"SPY": _bars(dip + [86.8])},
+        bars_override={"SPY": _bars(dip + [91.5])},
         clock_override=_open_clock(),
     )
-    assert day2[0].open_positions == 0
+    by2 = {s.arm.name: s for s in day2}
+    assert by2["pos_4"].open_positions == 1
+    assert by2["pos_4_recovery"].open_positions == 1
+
+    # Day 3: sharp drop triggers 3% base stop-loss on both arms
+    day3 = run_all_arms(
+        cfg,
+        store_path=store_file,
+        live_dashboard_path=dash_html,
+        initial_cash=10_000.0,
+        trading_date_override="2025-03-05",
+        bars_override={"SPY": _bars(dip + [91.5, 86.5])},
+        clock_override=_open_clock(),
+    )
+    assert all(s.open_positions == 0 for s in day3)
