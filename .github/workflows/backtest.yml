@@ -1,0 +1,37 @@
+name: Backtest 5 Arms
+
+on:
+  workflow_dispatch:
+    inputs:
+      lookback_days:
+        description: "Number of calendar days to backtest (default: 365 = 1 year)"
+        type: string
+        default: "365"
+      mode:
+        description: "Strategy mode (momentum_pullback, mean_reversion, momentum)"
+        type: choice
+        default: momentum_pullback
+        options:
+          - momentum_pullback
+          - mean_reversion
+          - momentum
+      capital:
+        description: "Starting capital ($)"
+        type: string
+        default: "100000"
+
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+      - run: pip install -r requirements.txt
+      - name: Run 5-arm historical backtest on Yahoo Finance daily bars
+        run: |
+          START_DATE=$(python -c "from datetime import date, timedelta; print((date.today() - timedelta(days=int('${{ inputs.lookback_days }}'))).isoformat())")
+          echo "=== 5-Arm Backtest: ${START_DATE} -> today | mode=${{ inputs.mode }} | capital=\$${{ inputs.capital }} ==="
+          python main.py backtest --start "$START_DATE" --mode "${{ inputs.mode }}" --capital "${{ inputs.capital }}" --compare-arms

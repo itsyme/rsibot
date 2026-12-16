@@ -216,19 +216,26 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "backtest":
+        from datetime import date, timedelta
+
         if args.mode:
             config.strategy.mode = args.mode
+        warmup_days = max(config.strategy.trend_sma_period, config.strategy.rsi_period) * 2
+        fetch_start = (date.fromisoformat(args.start) - timedelta(days=warmup_days)).isoformat()
         if args.demo:
-            bars = generate_demo_bars(config.symbols, start=args.start, end=args.end or "2025-12-31")
+            bars = generate_demo_bars(config.symbols, start=fetch_start, end=args.end or "2025-12-31")
         else:
-            print(f"Downloading daily bars for {', '.join(config.symbols)} starting {args.start}...")
-            bars = fetch_yfinance_bars(config.symbols, start=args.start, end=args.end)
+            print(
+                f"Downloading daily bars for {', '.join(config.symbols)} "
+                f"(warm-up from {fetch_start}, evaluating from {args.start})..."
+            )
+            bars = fetch_yfinance_bars(config.symbols, start=fetch_start, end=args.end)
         if args.compare_arms:
-            results = compare_arms(config, bars, initial_capital=args.capital)
+            results = compare_arms(config, bars, initial_capital=args.capital, eval_start=args.start)
         elif args.compare:
-            results = compare_strategies(config, bars, initial_capital=args.capital)
+            results = compare_strategies(config, bars, initial_capital=args.capital, eval_start=args.start)
         else:
-            results = [run_backtest(config, bars, initial_capital=args.capital)]
+            results = [run_backtest(config, bars, initial_capital=args.capital, eval_start=args.start)]
         print_backtest_table(results)
         return 0
 

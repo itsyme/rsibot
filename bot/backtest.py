@@ -167,11 +167,13 @@ def run_backtest(
     bars_by_symbol: dict[str, pd.DataFrame],
     initial_capital: float = 100_000.0,
     commission_bps: float = 0.0,
+    eval_start: str | None = None,
 ) -> BacktestResult:
     """Run a portfolio-level daily close-to-close backtest.
 
     Signals are evaluated on each trading day's close using only data available up to
-    that close (no look-ahead bias).
+    that close (no look-ahead bias). If `eval_start` is provided, earlier bars are used
+    only to warm up indicators (e.g. 200-day SMA and RSI) before trading begins.
     """
     strategy = DailyRSIStrategy(config.strategy)
     risk = RiskManager(config.risk)
@@ -194,6 +196,11 @@ def run_backtest(
         raise ValueError("No historical bar data available to backtest.")
 
     calendar = sorted(all_dates)
+    if eval_start is not None:
+        start_ts = pd.Timestamp(eval_start)
+        filtered = [d for d in calendar if d >= start_ts]
+        if filtered:
+            calendar = filtered
     cash = float(initial_capital)
     # open_positions[sym] = {"qty": float, "entry_price": float, "entry_date": Timestamp, "peak_price": float}
     open_positions: dict[str, dict] = {}
@@ -349,12 +356,13 @@ def compare_strategies(
     config: BotConfig,
     bars_by_symbol: dict[str, pd.DataFrame],
     initial_capital: float = 100_000.0,
+    eval_start: str | None = None,
 ) -> list[BacktestResult]:
     """Run backtests across all three RSI strategy modes for side-by-side comparison."""
     results: list[BacktestResult] = []
     for mode in VALID_STRATEGY_MODES:
         mode_cfg = replace(config, strategy=replace(config.strategy, mode=mode))
-        results.append(run_backtest(mode_cfg, bars_by_symbol, initial_capital=initial_capital))
+        results.append(run_backtest(mode_cfg, bars_by_symbol, initial_capital=initial_capital, eval_start=eval_start))
     return results
 
 
@@ -362,6 +370,7 @@ def compare_arms(
     config: BotConfig,
     bars_by_symbol: dict[str, pd.DataFrame],
     initial_capital: float = 100_000.0,
+    eval_start: str | None = None,
 ) -> list[BacktestResult]:
     """Run historical backtests across all configured aggressiveness arms."""
     results: list[BacktestResult] = []
@@ -373,7 +382,7 @@ def compare_arms(
             rsi_overbought=arm.rsi_overbought,
         )
         arm_cfg = replace(config, strategy=arm_strat)
-        res = run_backtest(arm_cfg, bars_by_symbol, initial_capital=initial_capital)
+        res = run_backtest(arm_cfg, bars_by_symbol, initial_capital=initial_capital, eval_start=eval_start)
         res.strategy_mode = arm.label
         results.append(res)
     return results
