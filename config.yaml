@@ -61,7 +61,7 @@ logging:
   level: INFO
   trade_log_csv: logs/trades.csv
 
-# 11 parallel arms on Floor 40 / Ceil 70 (1 baseline + 5 trailing stop % + 5 cross-under RSI values; $10k each)
+# 6 parallel arms on Floor 40 / Ceil 70 (1 baseline + 5 trailing stop % variants; $10k each)
 arms:
   # --- Baseline ---
   - name: floor40_ceil70
@@ -107,41 +107,4 @@ arms:
     rsi_overbought: 70.0
     ceiling_exit_mode: trail_on_ceiling
     ceiling_stop_pct: 0.07
-
-  # --- Cross-under RSI exit level once RSI >= 70 ---
-  - name: floor40_ceil70_cu70
-    label: "40 / 70 (Cross Under 70)"
-    description: "Buy RSI <= 40, arm at RSI >= 70, sell when RSI <= 70"
-    rsi_oversold: 40.0
-    rsi_overbought: 70.0
-    ceiling_exit_mode: cross_under
-    ceiling_crossunder_rsi: 70.0
-  - name: floor40_ceil70_cu65
-    label: "40 / 70 (Cross Under 65)"
-    description: "Buy RSI <= 40, arm at RSI >= 70, sell when RSI <= 65"
-    rsi_oversold: 40.0
-    rsi_overbought: 70.0
-    ceiling_exit_mode: cross_under
-    ceiling_crossunder_rsi: 65.0
-  - name: floor40_ceil70_cu60
-    label: "40 / 70 (Cross Under 60)"
-    description: "Buy RSI <= 40, arm at RSI >= 70, sell when RSI <= 60"
-    rsi_oversold: 40.0
-    rsi_overbought: 70.0
-    ceiling_exit_mode: cross_under
-    ceiling_crossunder_rsi: 60.0
-  - name: floor40_ceil70_cu55
-    label: "40 / 70 (Cross Under 55)"
-    description: "Buy RSI <= 40, arm at RSI >= 70, sell when RSI <= 55"
-    rsi_oversold: 40.0
-    rsi_overbought: 70.0
-    ceiling_exit_mode: cross_under
-    ceiling_crossunder_rsi: 55.0
-  - name: floor40_ceil70_cu50
-    label: "40 / 70 (Cross Under 50)"
-    description: "Buy RSI <= 40, arm at RSI >= 70, sell when RSI <= 50"
-    rsi_oversold: 40.0
-    rsi_overbought: 70.0
-    ceiling_exit_mode: cross_under
-    ceiling_crossunder_rsi: 50.0
 

@@ -21,57 +21,30 @@ def _bars(closes: list[float]) -> pd.DataFrame:
     return pd.DataFrame({"close": closes}, index=idx)
 
 
-def test_config_loads_eleven_floor40_ceil70_arms():
+def test_config_loads_six_floor40_ceil70_arms():
     cfg = load_config("config.yaml")
-    assert len(cfg.arms) == 11
+    assert len(cfg.arms) == 6
     assert all(a.rsi_oversold == 40.0 and a.rsi_overbought == 70.0 for a in cfg.arms)
     trails = [a.ceiling_stop_pct for a in cfg.arms if a.ceiling_exit_mode == "trail_on_ceiling"]
-    cross_unders = [a.ceiling_crossunder_rsi for a in cfg.arms if a.ceiling_exit_mode == "cross_under"]
     assert trails == [0.01, 0.02, 0.03, 0.05, 0.07]
-    assert cross_unders == [70.0, 65.0, 60.0, 55.0, 50.0]
 
 
-def test_custom_cross_under_level_and_trailing_stop():
-    # Custom cross-under at 60 after arming at 70
-    cfg_cu60 = StrategyConfig(
-        mode="mean_reversion",
-        rsi_overbought=70.0,
-        ceiling_exit_mode="cross_under",
-        ceiling_crossunder_rsi=60.0,
-    )
-    # Day 1: hits 72 -> arms, holds
-    ex, _, trig, peak = evaluate_ceiling_exit(cfg_cu60, price=110.0, rsi=72.0, trend_sma=100.0)
-    assert ex is False and trig is True
-    # Day 2: dips to 63 -> still above 60, holds!
-    ex, _, trig, peak = evaluate_ceiling_exit(
-        cfg_cu60, price=109.0, rsi=63.0, trend_sma=100.0, ceiling_triggered=trig, ceiling_peak=peak
-    )
-    assert ex is False and trig is True
-    # Day 3: drops to 59 -> <= 60, SELL!
-    ex, reason, _, _ = evaluate_ceiling_exit(
-        cfg_cu60, price=107.0, rsi=59.0, trend_sma=100.0, ceiling_triggered=trig, ceiling_peak=peak
-    )
-    assert ex is True and "60.0" in reason
-
+def test_trailing_stop_on_ceiling_and_persistence(tmp_path):
     # 3% trailing stop on ceiling
     cfg_t3 = StrategyConfig(
         mode="mean_reversion", rsi_overbought=70.0, ceiling_exit_mode="trail_on_ceiling", ceiling_stop_pct=0.03
     )
     ex, _, trig, peak = evaluate_ceiling_exit(cfg_t3, price=100.0, rsi=71.0, trend_sma=90.0)
     assert ex is False and trig is True and peak == 100.0
-    # 2% dip -> holds (under 3% stop)
     ex, _, trig, peak = evaluate_ceiling_exit(
         cfg_t3, price=98.0, rsi=68.0, trend_sma=90.0, ceiling_triggered=trig, ceiling_peak=peak
     )
     assert ex is False
-    # 3.5% dip -> SELL!
     ex, reason, _, _ = evaluate_ceiling_exit(
         cfg_t3, price=96.5, rsi=64.0, trend_sma=90.0, ceiling_triggered=trig, ceiling_peak=peak
     )
     assert ex is True and "3% trailing stop" in reason
 
-
-def test_eleven_arms_persist_in_single_json(tmp_path):
     cfg = BotConfig(
         symbols=["SPY"],
         strategy=StrategyConfig(mode="mean_reversion", rsi_period=5, use_trend_filter=False),
@@ -91,10 +64,9 @@ def test_eleven_arms_persist_in_single_json(tmp_path):
         bars_override={"SPY": _bars(dip)},
         clock_override=_open_clock(),
     )
-    assert len(day1) == 11
+    assert len(day1) == 6
     assert all(s.open_positions == 1 for s in day1)
 
     persisted = json.loads(store_file.read_text(encoding="utf-8"))
-    assert len(persisted["arms"]) == 11
-    assert persisted["arms"]["floor40_ceil70_cu55"]["ceiling_crossunder_rsi"] == 55.0
+    assert len(persisted["arms"]) == 6
     assert persisted["arms"]["floor40_ceil70_trail5"]["ceiling_stop_pct"] == 0.05

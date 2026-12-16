@@ -147,18 +147,6 @@ def default_arms() -> list[ArmConfig]:
                 ceiling_stop_pct=pct / 100.0,
             )
         )
-    for cu in (70, 65, 60, 55, 50):
-        arms.append(
-            ArmConfig(
-                f"floor40_ceil70_cu{cu}",
-                f"40 / 70 (Cross Under {cu})",
-                40.0,
-                70.0,
-                f"Buy RSI <= 40, arm at RSI >= 70, sell when RSI <= {cu}",
-                ceiling_exit_mode="cross_under",
-                ceiling_crossunder_rsi=float(cu),
-            )
-        )
     return arms
 
 
