@@ -21,19 +21,15 @@ def _bars(closes: list[float]) -> pd.DataFrame:
     return pd.DataFrame({"close": closes}, index=idx)
 
 
-def test_config_loads_single_9pct_trail_arm_and_expanded_universe():
+def test_config_loads_position_count_arms_3_to_8():
     cfg = load_config("config.yaml")
     assert cfg.symbols == ["SPY", "QQQ", "IWM", "EFA", "GLD", "TLT", "DBC", "UUP"]
-    assert len(cfg.arms) == 1
-    arm = cfg.arms[0]
-    assert arm.name == "floor40_ceil70_trail9"
-    assert arm.rsi_oversold == 40.0 and arm.rsi_overbought == 70.0
-    assert arm.ceiling_exit_mode == "trail_on_ceiling"
-    assert arm.ceiling_stop_pct == 0.09
+    assert len(cfg.arms) == 6
+    assert [a.max_open_positions for a in cfg.arms] == [3, 4, 5, 6, 7, 8]
+    assert all(a.ceiling_stop_pct == 0.09 for a in cfg.arms)
 
 
 def test_trailing_stop_on_ceiling_and_persistence(tmp_path):
-    # 9% trailing stop on ceiling
     cfg_t9 = StrategyConfig(
         mode="mean_reversion", rsi_overbought=70.0, ceiling_exit_mode="trail_on_ceiling", ceiling_stop_pct=0.09
     )
@@ -67,9 +63,8 @@ def test_trailing_stop_on_ceiling_and_persistence(tmp_path):
         bars_override={"SPY": _bars(dip)},
         clock_override=_open_clock(),
     )
-    assert len(day1) == 1
-    assert day1[0].open_positions == 1
-
-    persisted = json.loads(store_file.read_text(encoding="utf-8"))
-    assert list(persisted["arms"].keys()) == ["floor40_ceil70_trail9"]
-    assert persisted["arms"]["floor40_ceil70_trail9"]["ceiling_stop_pct"] == 0.09
+    assert len(day1) == 6
+    assert all(s.open_positions == 1 for s in day1)
+    # 3-position arm (33.3%) buys more shares than 8-position arm (12.5%)
+    by_name = {s.arm.name: s for s in day1}
+    assert by_name["pos_3"].cash < by_name["pos_8"].cash

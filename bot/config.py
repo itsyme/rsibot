@@ -108,6 +108,8 @@ class ArmConfig:
     ceiling_exit_mode: CeilingExitMode = "immediate"
     ceiling_stop_pct: float = 0.02
     ceiling_crossunder_rsi: float | None = None
+    max_open_positions: int | None = None
+    position_size_pct: float | None = None
 
     def validate(self) -> None:
         if not self.name.strip():
@@ -122,19 +124,26 @@ class ArmConfig:
             raise ValueError(f"Arm {self.name!r}: ceiling_stop_pct must be in (0, 1).")
         if self.ceiling_crossunder_rsi is not None and not (0 < self.ceiling_crossunder_rsi <= self.rsi_overbought):
             raise ValueError(f"Arm {self.name!r}: ceiling_crossunder_rsi must be in (0, rsi_overbought].")
+        if self.max_open_positions is not None and self.max_open_positions < 1:
+            raise ValueError(f"Arm {self.name!r}: max_open_positions must be >= 1.")
+        if self.position_size_pct is not None and not (0 < self.position_size_pct <= 1.0):
+            raise ValueError(f"Arm {self.name!r}: position_size_pct must be in (0, 1].")
 
 
 def default_arms() -> list[ArmConfig]:
     return [
         ArmConfig(
-            "floor40_ceil70_trail9",
-            "40 / 70 (9% Trail)",
+            f"pos_{n}",
+            f"Max {n} Pos ({100.0 / n:.1f}% each)",
             40.0,
             70.0,
-            "Buy RSI <= 40 above 200-SMA, arm 9% trailing stop once RSI >= 70",
+            f"40/70 (9% Trail) with up to {n} concurrent positions",
             ceiling_exit_mode="trail_on_ceiling",
             ceiling_stop_pct=0.09,
+            max_open_positions=n,
+            position_size_pct=round(1.0 / n, 4),
         )
+        for n in range(3, 9)
     ]
 
 

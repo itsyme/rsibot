@@ -68,8 +68,13 @@ def _run_single_arm(
         ceiling_stop_pct=arm.ceiling_stop_pct,
         ceiling_crossunder_rsi=arm.ceiling_crossunder_rsi,
     )
+    arm_risk = replace(
+        config.risk,
+        max_open_positions=arm.max_open_positions or config.risk.max_open_positions,
+        position_size_pct=arm.position_size_pct or config.risk.position_size_pct,
+    )
     strategy = DailyRSIStrategy(arm_strategy)
-    risk = RiskManager(config.risk)
+    risk = RiskManager(arm_risk)
 
     cash = float(arm_rec["cash"])
     holdings: dict[str, dict] = {k: dict(v) for k, v in arm_rec.get("holdings", {}).items()}
