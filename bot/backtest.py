@@ -400,6 +400,7 @@ def compare_arms(
             pause_during_earnings=arm.pause_during_earnings,
             ceiling_exit_mode=arm.ceiling_exit_mode,
             ceiling_stop_pct=arm.ceiling_stop_pct,
+            ceiling_crossunder_rsi=arm.ceiling_crossunder_rsi,
         )
         arm_cfg = replace(config, strategy=arm_strat)
         res = run_backtest(arm_cfg, bars_by_symbol, initial_capital=initial_capital, eval_start=eval_start)

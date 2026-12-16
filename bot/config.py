@@ -30,6 +30,7 @@ class StrategyConfig:
     pause_during_earnings: bool = False
     ceiling_exit_mode: CeilingExitMode = "immediate"
     ceiling_stop_pct: float = 0.02
+    ceiling_crossunder_rsi: float | None = None
 
     def validate(self) -> None:
         if self.mode not in VALID_STRATEGY_MODES:
@@ -48,6 +49,8 @@ class StrategyConfig:
             raise ValueError(f"Invalid ceiling_exit_mode={self.ceiling_exit_mode!r}.")
         if not (0 < self.ceiling_stop_pct < 1):
             raise ValueError("strategy.ceiling_stop_pct must be in (0, 1).")
+        if self.ceiling_crossunder_rsi is not None and not (0 < self.ceiling_crossunder_rsi <= self.rsi_overbought):
+            raise ValueError("strategy.ceiling_crossunder_rsi must be in (0, rsi_overbought].")
 
 
 @dataclass
@@ -104,6 +107,7 @@ class ArmConfig:
     pause_during_earnings: bool = False
     ceiling_exit_mode: CeilingExitMode = "immediate"
     ceiling_stop_pct: float = 0.02
+    ceiling_crossunder_rsi: float | None = None
 
     def validate(self) -> None:
         if not self.name.strip():
@@ -116,46 +120,43 @@ class ArmConfig:
             raise ValueError(f"Arm {self.name!r}: invalid ceiling_exit_mode {self.ceiling_exit_mode!r}.")
         if not (0 < self.ceiling_stop_pct < 1):
             raise ValueError(f"Arm {self.name!r}: ceiling_stop_pct must be in (0, 1).")
+        if self.ceiling_crossunder_rsi is not None and not (0 < self.ceiling_crossunder_rsi <= self.rsi_overbought):
+            raise ValueError(f"Arm {self.name!r}: ceiling_crossunder_rsi must be in (0, rsi_overbought].")
 
 
 def default_arms() -> list[ArmConfig]:
-    base = [
-        ("floor40_ceil75", "Floor 40 / Ceil 75", 40.0, 75.0),
-        ("floor45_ceil75", "Floor 45 / Ceil 75", 45.0, 75.0),
-        ("floor40_ceil70", "Floor 40 / Ceil 70", 40.0, 70.0),
-        ("floor45_ceil70", "Floor 45 / Ceil 70", 45.0, 70.0),
+    arms: list[ArmConfig] = [
+        ArmConfig(
+            "floor40_ceil70",
+            "40 / 70 (Immediate)",
+            40.0,
+            70.0,
+            "Baseline: buy RSI <= 40, sell immediately at RSI >= 70",
+            ceiling_exit_mode="immediate",
+        )
     ]
-    arms: list[ArmConfig] = []
-    for name, label, floor_v, ceil_v in base:
+    for pct in (1, 2, 3, 5, 7):
         arms.append(
             ArmConfig(
-                name,
-                label,
-                floor_v,
-                ceil_v,
-                f"Buy RSI <= {floor_v:.0f}, sell immediately at RSI >= {ceil_v:.0f}",
-                ceiling_exit_mode="immediate",
-            )
-        )
-        arms.append(
-            ArmConfig(
-                f"{name}_trail2",
-                f"{label} (2% Trail)",
-                floor_v,
-                ceil_v,
-                f"Buy RSI <= {floor_v:.0f}, arm 2% trailing stop once RSI >= {ceil_v:.0f}",
+                f"floor40_ceil70_trail{pct}",
+                f"40 / 70 ({pct}% Trail)",
+                40.0,
+                70.0,
+                f"Buy RSI <= 40, arm {pct}% trailing stop once RSI >= 70",
                 ceiling_exit_mode="trail_on_ceiling",
-                ceiling_stop_pct=0.02,
+                ceiling_stop_pct=pct / 100.0,
             )
         )
+    for cu in (70, 65, 60, 55, 50):
         arms.append(
             ArmConfig(
-                f"{name}_crossunder",
-                f"{label} (Cross Under)",
-                floor_v,
-                ceil_v,
-                f"Buy RSI <= {floor_v:.0f}, sell when RSI drops back <= {ceil_v:.0f}",
+                f"floor40_ceil70_cu{cu}",
+                f"40 / 70 (Cross Under {cu})",
+                40.0,
+                70.0,
+                f"Buy RSI <= 40, arm at RSI >= 70, sell when RSI <= {cu}",
                 ceiling_exit_mode="cross_under",
+                ceiling_crossunder_rsi=float(cu),
             )
         )
     return arms

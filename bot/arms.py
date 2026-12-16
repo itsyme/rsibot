@@ -66,6 +66,7 @@ def _run_single_arm(
         pause_during_earnings=arm.pause_during_earnings,
         ceiling_exit_mode=arm.ceiling_exit_mode,
         ceiling_stop_pct=arm.ceiling_stop_pct,
+        ceiling_crossunder_rsi=arm.ceiling_crossunder_rsi,
     )
     strategy = DailyRSIStrategy(arm_strategy)
     risk = RiskManager(config.risk)

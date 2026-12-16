@@ -1,4 +1,4 @@
-name: Backtest 12 Arms
+name: Backtest 11 Arms
 
 on:
   workflow_dispatch:

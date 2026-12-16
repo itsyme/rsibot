@@ -1,4 +1,4 @@
-name: Daily RSI Trading Bot (12 Arms)
+name: Daily RSI Trading Bot (11 Arms)
 
 on:
   schedule:

@@ -333,10 +333,15 @@ def evaluate_ceiling_exit(
             if rsi >= config.rsi_overbought:
                 return False, "", True, max(ceiling_peak, price)
             return False, "", False, ceiling_peak
-        if rsi <= config.rsi_overbought:
+        exit_level = (
+            config.ceiling_crossunder_rsi
+            if config.ceiling_crossunder_rsi is not None
+            else config.rsi_overbought
+        )
+        if rsi <= exit_level:
             return (
                 True,
-                f"RSI crossed back down to ceiling: {rsi:.1f} <= {config.rsi_overbought:.1f}",
+                f"RSI crossed back down to {exit_level:.1f}: {rsi:.1f} <= {exit_level:.1f}",
                 True,
                 max(ceiling_peak, price),
             )
