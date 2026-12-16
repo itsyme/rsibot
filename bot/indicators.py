@@ -51,12 +51,38 @@ def compute_sma(close: pd.Series, period: int = 200) -> pd.Series:
     return sma
 
 
-def add_indicators(df: pd.DataFrame, rsi_period: int = 14, trend_sma_period: int = 200) -> pd.DataFrame:
-    """Return a copy of an OHLCV DataFrame enriched with `rsi` and `trend_sma`."""
+def compute_atr(df: pd.DataFrame, period: int = 14) -> pd.Series:
+    """Compute Wilder's Average True Range (ATR) on daily OHLCV bars."""
+    if period < 1:
+        raise ValueError("ATR period must be >= 1.")
+    close = df["close"].astype(float)
+    prev_close = close.shift(1)
+    if "high" in df.columns and "low" in df.columns:
+        high = df["high"].astype(float)
+        low = df["low"].astype(float)
+        tr = pd.concat(
+            [(high - low).abs(), (high - prev_close).abs(), (low - prev_close).abs()],
+            axis=1,
+        ).max(axis=1)
+    else:
+        tr = close.diff().abs()
+    atr = tr.ewm(alpha=1.0 / period, min_periods=period, adjust=False).mean()
+    atr.name = f"atr_{period}"
+    return atr
+
+
+def add_indicators(
+    df: pd.DataFrame,
+    rsi_period: int = 14,
+    trend_sma_period: int = 200,
+    atr_period: int = 14,
+) -> pd.DataFrame:
+    """Return a copy of an OHLCV DataFrame enriched with `rsi`, `trend_sma`, and `atr`."""
     if "close" not in df.columns:
         raise ValueError("DataFrame must contain a 'close' column.")
 
     out = df.copy()
     out["rsi"] = compute_rsi(out["close"], period=rsi_period)
     out["trend_sma"] = compute_sma(out["close"], period=trend_sma_period)
+    out["atr"] = compute_atr(out, period=atr_period)
     return out

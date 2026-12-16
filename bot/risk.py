@@ -51,12 +51,21 @@ class RiskManager:
         entry_price: float,
         current_price: float,
         highest_price_since_entry: float | None = None,
+        entry_atr: float | None = None,
     ) -> RiskExitCheck:
-        """Check whether stop-loss, take-profit, or trailing stop has been triggered."""
+        """Check whether stop-loss (ATR or fixed %), take-profit, or trailing stop has been triggered."""
         if entry_price <= 0 or current_price <= 0:
             return RiskExitCheck(False)
 
-        if self.config.stop_loss_pct > 0:
+        if self.config.atr_stop_multiplier > 0 and entry_atr is not None and entry_atr > 0:
+            stop_price = entry_price - (self.config.atr_stop_multiplier * entry_atr)
+            if current_price <= stop_price:
+                return RiskExitCheck(
+                    True,
+                    f"ATR stop-loss hit: {current_price:.2f} <= {stop_price:.2f} "
+                    f"(-{self.config.atr_stop_multiplier:.1f}x ATR {entry_atr:.2f})",
+                )
+        elif self.config.stop_loss_pct > 0:
             stop_price = entry_price * (1.0 - self.config.stop_loss_pct)
             if current_price <= stop_price:
                 return RiskExitCheck(

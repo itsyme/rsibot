@@ -14,6 +14,7 @@ from bot.broker import AlpacaBroker, MarketClock
 from bot.config import ArmConfig, BotConfig
 from bot.dashboard import export_arms_dashboard
 from bot.earnings import is_in_earnings_season
+from bot.indicators import compute_atr
 from bot.paper_broker import LocalPaperBroker
 from bot.risk import RiskManager
 from bot.runner import ExecutedAction
@@ -83,6 +84,9 @@ def _run_single_arm(
         max_open_positions=arm.max_open_positions if arm.max_open_positions is not None else config.risk.max_open_positions,
         position_size_pct=arm.position_size_pct if arm.position_size_pct is not None else config.risk.position_size_pct,
         stop_loss_pct=arm.stop_loss_pct if arm.stop_loss_pct is not None else config.risk.stop_loss_pct,
+        atr_stop_multiplier=(
+            arm.atr_stop_multiplier if arm.atr_stop_multiplier is not None else config.risk.atr_stop_multiplier
+        ),
     )
     strategy = DailyRSIStrategy(arm_strategy)
     risk = RiskManager(arm_risk)
@@ -145,6 +149,7 @@ def _run_single_arm(
                     entry_price=float(h["avg_entry_price"]),
                     current_price=current_price,
                     highest_price_since_entry=float(h["peak_price"]) if use_generic_trail else None,
+                    entry_atr=float(h["entry_atr"]) if h.get("entry_atr") is not None else None,
                 )
 
                 if risk_check.should_exit or ceil_exit:
@@ -195,6 +200,12 @@ def _run_single_arm(
         )
         actions.append(action)
         cash -= cost
+        s_bars = shared_bars.get(signal.symbol, pd.DataFrame())
+        entry_atr: float | None = None
+        if not s_bars.empty and len(s_bars) >= arm_risk.atr_period:
+            atr_series = compute_atr(s_bars, period=arm_risk.atr_period)
+            if pd.notna(atr_series.iloc[-1]):
+                entry_atr = round(float(atr_series.iloc[-1]), 4)
         holdings[signal.symbol] = {
             "symbol": signal.symbol,
             "qty": qty,
@@ -202,6 +213,7 @@ def _run_single_arm(
             "entry_date": today_str,
             "peak_price": round(signal.price, 4),
             "last_price": round(signal.price, 4),
+            "entry_atr": entry_atr,
             "unrealized_pl": 0.0,
             "ceiling_triggered": False,
             "ceiling_peak": 0.0,

@@ -200,6 +200,7 @@ def run_backtest(
             df.sort_index(),
             rsi_period=config.strategy.rsi_period,
             trend_sma_period=config.strategy.trend_sma_period,
+            atr_period=config.risk.atr_period,
         )
         enriched[sym] = ind_df
         all_dates.update(ind_df.index)
@@ -289,6 +290,7 @@ def run_backtest(
                     entry_price=pos["entry_price"],
                     current_price=price,
                     highest_price_since_entry=pos["peak_price"] if use_generic_trail else None,
+                    entry_atr=pos.get("entry_atr"),
                 )
 
                 if risk_exit.should_exit or ceil_exit:
@@ -335,11 +337,16 @@ def run_backtest(
             if cost > cash:
                 continue
             cash -= cost
+            atr_val = enriched[sym].loc[dt, "atr"] if dt in enriched[sym].index else float("nan")
+            if isinstance(atr_val, pd.Series):
+                atr_val = atr_val.iloc[-1]
+            entry_atr = None if pd.isna(atr_val) else float(atr_val)
             open_positions[sym] = {
                 "qty": qty,
                 "entry_price": price,
                 "entry_date": dt,
                 "peak_price": price,
+                "entry_atr": entry_atr,
                 "ceiling_triggered": False,
                 "ceiling_peak": 0.0,
             }
@@ -469,6 +476,9 @@ def compare_arms(
             max_open_positions=arm.max_open_positions if arm.max_open_positions is not None else config.risk.max_open_positions,
             position_size_pct=arm.position_size_pct if arm.position_size_pct is not None else config.risk.position_size_pct,
             stop_loss_pct=arm.stop_loss_pct if arm.stop_loss_pct is not None else config.risk.stop_loss_pct,
+            atr_stop_multiplier=(
+                arm.atr_stop_multiplier if arm.atr_stop_multiplier is not None else config.risk.atr_stop_multiplier
+            ),
         )
         arm_cfg = replace(config, strategy=arm_strat, risk=arm_risk)
         res = run_backtest(arm_cfg, bars_by_symbol, initial_capital=initial_capital, eval_start=eval_start)

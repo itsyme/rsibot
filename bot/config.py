@@ -69,6 +69,8 @@ class RiskConfig:
     trailing_stop_pct: float = 0.08
     min_order_notional: float = 50.0
     allow_fractional: bool = False
+    atr_period: int = 14
+    atr_stop_multiplier: float = 0.0
 
     def validate(self) -> None:
         if not (0 < self.position_size_pct <= 1.0):
@@ -83,6 +85,10 @@ class RiskConfig:
             raise ValueError("risk.trailing_stop_pct must be in [0, 1).")
         if self.min_order_notional < 1.0:
             raise ValueError("risk.min_order_notional must be >= 1.0.")
+        if self.atr_period < 2:
+            raise ValueError("risk.atr_period must be >= 2.")
+        if self.atr_stop_multiplier < 0:
+            raise ValueError("risk.atr_stop_multiplier must be >= 0.")
 
 
 @dataclass
@@ -118,6 +124,7 @@ class ArmConfig:
     max_open_positions: int | None = None
     position_size_pct: float | None = None
     stop_loss_pct: float | None = None
+    atr_stop_multiplier: float | None = None
     require_rsi_recovery: bool = False
     idle_cash_mode: IdleCashMode = "none"
     idle_cash_etf: str = "BIL"
@@ -141,6 +148,8 @@ class ArmConfig:
             raise ValueError(f"Arm {self.name!r}: position_size_pct must be in (0, 1].")
         if self.stop_loss_pct is not None and not (0.0 <= self.stop_loss_pct < 1.0):
             raise ValueError(f"Arm {self.name!r}: stop_loss_pct must be in [0, 1).")
+        if self.atr_stop_multiplier is not None and self.atr_stop_multiplier < 0:
+            raise ValueError(f"Arm {self.name!r}: atr_stop_multiplier must be >= 0.")
         if self.idle_cash_mode not in VALID_IDLE_CASH_MODES:
             raise ValueError(f"Arm {self.name!r}: invalid idle_cash_mode {self.idle_cash_mode!r}.")
 

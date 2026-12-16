@@ -99,3 +99,13 @@ def test_trailing_stop_on_ceiling_and_persistence(tmp_path):
         clock_override=_open_clock(),
     )
     assert all(s.open_positions == 0 for s in day3)
+
+
+def test_atr_stop_loss_overrides_fixed_pct():
+    from bot.risk import RiskManager
+
+    rm = RiskManager(RiskConfig(stop_loss_pct=0.03, atr_stop_multiplier=2.0, trailing_stop_pct=0.0))
+    # Entry 100, ATR 2.5 -> 2.0x ATR stop = 95.0 (so 96.0 holds even though it's -4% > 3% fixed)
+    assert rm.check_exit_rules(entry_price=100.0, current_price=96.0, entry_atr=2.5).should_exit is False
+    hit = rm.check_exit_rules(entry_price=100.0, current_price=94.9, entry_atr=2.5)
+    assert hit.should_exit is True and "ATR stop-loss" in hit.reason

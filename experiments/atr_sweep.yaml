@@ -1,0 +1,151 @@
+# Experiment: Fixed 3% SL vs ATR(14) Stop-Loss (1.5x, 2.0x, 2.5x, 3.0x) on Floor 52 Recovery
+mode: paper
+
+symbols:
+  - SPY
+  - QQQ
+  - IWM
+  - EFA
+  - GLD
+  - TLT
+  - DBC
+  - UUP
+
+strategy:
+  mode: momentum_pullback
+  rsi_period: 14
+  rsi_oversold: 52.0
+  rsi_overbought: 70.0
+  ceiling_exit_mode: trail_on_ceiling
+  ceiling_stop_pct: 0.09
+  use_trend_filter: true
+  trend_sma_period: 200
+  require_rsi_recovery: true
+
+risk:
+  position_size_pct: 0.25
+  max_open_positions: 4
+  stop_loss_pct: 0.03
+  take_profit_pct: 0.0
+  trailing_stop_pct: 0.08
+  min_order_notional: 50.0
+  allow_fractional: false
+  atr_period: 14
+  atr_stop_multiplier: 0.0
+
+arms:
+  # T-Bill (BIL) sweep
+  - name: fixed3_tbill
+    label: "Fixed 3% SL — T-Bill"
+    rsi_oversold: 52.0
+    rsi_overbought: 70.0
+    ceiling_exit_mode: trail_on_ceiling
+    ceiling_stop_pct: 0.09
+    max_open_positions: 4
+    position_size_pct: 0.25
+    stop_loss_pct: 0.03
+    atr_stop_multiplier: 0.0
+    require_rsi_recovery: true
+    idle_cash_mode: tbill
+  - name: atr15_tbill
+    label: "1.5x ATR SL — T-Bill"
+    rsi_oversold: 52.0
+    rsi_overbought: 70.0
+    ceiling_exit_mode: trail_on_ceiling
+    ceiling_stop_pct: 0.09
+    max_open_positions: 4
+    position_size_pct: 0.25
+    atr_stop_multiplier: 1.5
+    require_rsi_recovery: true
+    idle_cash_mode: tbill
+  - name: atr20_tbill
+    label: "2.0x ATR SL — T-Bill"
+    rsi_oversold: 52.0
+    rsi_overbought: 70.0
+    ceiling_exit_mode: trail_on_ceiling
+    ceiling_stop_pct: 0.09
+    max_open_positions: 4
+    position_size_pct: 0.25
+    atr_stop_multiplier: 2.0
+    require_rsi_recovery: true
+    idle_cash_mode: tbill
+  - name: atr25_tbill
+    label: "2.5x ATR SL — T-Bill"
+    rsi_oversold: 52.0
+    rsi_overbought: 70.0
+    ceiling_exit_mode: trail_on_ceiling
+    ceiling_stop_pct: 0.09
+    max_open_positions: 4
+    position_size_pct: 0.25
+    atr_stop_multiplier: 2.5
+    require_rsi_recovery: true
+    idle_cash_mode: tbill
+  - name: atr30_tbill
+    label: "3.0x ATR SL — T-Bill"
+    rsi_oversold: 52.0
+    rsi_overbought: 70.0
+    ceiling_exit_mode: trail_on_ceiling
+    ceiling_stop_pct: 0.09
+    max_open_positions: 4
+    position_size_pct: 0.25
+    atr_stop_multiplier: 3.0
+    require_rsi_recovery: true
+    idle_cash_mode: tbill
+
+  # SPY>200 (else BIL) sweep
+  - name: fixed3_spy
+    label: "Fixed 3% SL — SPY>200"
+    rsi_oversold: 52.0
+    rsi_overbought: 70.0
+    ceiling_exit_mode: trail_on_ceiling
+    ceiling_stop_pct: 0.09
+    max_open_positions: 4
+    position_size_pct: 0.25
+    stop_loss_pct: 0.03
+    atr_stop_multiplier: 0.0
+    require_rsi_recovery: true
+    idle_cash_mode: spy_trend_tbill
+  - name: atr15_spy
+    label: "1.5x ATR SL — SPY>200"
+    rsi_oversold: 52.0
+    rsi_overbought: 70.0
+    ceiling_exit_mode: trail_on_ceiling
+    ceiling_stop_pct: 0.09
+    max_open_positions: 4
+    position_size_pct: 0.25
+    atr_stop_multiplier: 1.5
+    require_rsi_recovery: true
+    idle_cash_mode: spy_trend_tbill
+  - name: atr20_spy
+    label: "2.0x ATR SL — SPY>200"
+    rsi_oversold: 52.0
+    rsi_overbought: 70.0
+    ceiling_exit_mode: trail_on_ceiling
+    ceiling_stop_pct: 0.09
+    max_open_positions: 4
+    position_size_pct: 0.25
+    atr_stop_multiplier: 2.0
+    require_rsi_recovery: true
+    idle_cash_mode: spy_trend_tbill
+  - name: atr25_spy
+    label: "2.5x ATR SL — SPY>200"
+    rsi_oversold: 52.0
+    rsi_overbought: 70.0
+    ceiling_exit_mode: trail_on_ceiling
+    ceiling_stop_pct: 0.09
+    max_open_positions: 4
+    position_size_pct: 0.25
+    atr_stop_multiplier: 2.5
+    require_rsi_recovery: true
+    idle_cash_mode: spy_trend_tbill
+  - name: atr30_spy
+    label: "3.0x ATR SL — SPY>200"
+    rsi_oversold: 52.0
+    rsi_overbought: 70.0
+    ceiling_exit_mode: trail_on_ceiling
+    ceiling_stop_pct: 0.09
+    max_open_positions: 4
+    position_size_pct: 0.25
+    atr_stop_multiplier: 3.0
+    require_rsi_recovery: true
+    idle_cash_mode: spy_trend_tbill
