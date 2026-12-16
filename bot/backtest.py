@@ -61,7 +61,7 @@ def fetch_yfinance_bars(symbols: list[str], start: str, end: str | None = None) 
         interval="1d",
         auto_adjust=True,
         group_by="ticker",
-        threads=True,
+        threads=False,
         progress=False,
     )
     if raw.empty:
