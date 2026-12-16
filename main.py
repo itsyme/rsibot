@@ -224,14 +224,21 @@ def main(argv: list[str] | None = None) -> int:
             config.strategy.mode = args.mode
         warmup_days = max(config.strategy.trend_sma_period, config.strategy.rsi_period) * 2
         fetch_start = (date.fromisoformat(args.start) - timedelta(days=warmup_days)).isoformat()
+        fetch_symbols = list(config.symbols)
+        for arm in config.arms:
+            if arm.idle_cash_mode != "none" and arm.idle_cash_etf not in fetch_symbols:
+                fetch_symbols.append(arm.idle_cash_etf)
+        if config.strategy.idle_cash_mode != "none" and config.strategy.idle_cash_etf not in fetch_symbols:
+            fetch_symbols.append(config.strategy.idle_cash_etf)
+
         if args.demo:
-            bars = generate_demo_bars(config.symbols, start=fetch_start, end=args.end or "2025-12-31")
+            bars = generate_demo_bars(fetch_symbols, start=fetch_start, end=args.end or "2025-12-31")
         else:
             print(
-                f"Downloading daily bars for {', '.join(config.symbols)} "
+                f"Downloading daily bars for {', '.join(fetch_symbols)} "
                 f"(warm-up from {fetch_start}, evaluating from {args.start})..."
             )
-            bars = fetch_yfinance_bars(config.symbols, start=fetch_start, end=args.end)
+            bars = fetch_yfinance_bars(fetch_symbols, start=fetch_start, end=args.end)
         if args.compare_arms:
             results = compare_arms(config, bars, initial_capital=args.capital, eval_start=args.start)
         elif args.compare:

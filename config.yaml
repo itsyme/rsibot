@@ -66,20 +66,11 @@ logging:
   level: INFO
   trade_log_csv: logs/trades.csv
 
-# 2 active arms on 40/70 (9% Trail, 3% Base SL), Max 4 Positions (25% each) across 8 diversified ETFs ($10k each in data/portfolio_state.json)
+# 3 cash-sweep comparison arms on 40/70 (9% Trail, 3% Base SL, RSI Recovery), Max 4 Pos (25% each) across 8 ETFs ($10k each)
 arms:
-  - name: pos_4
-    label: "Max 4 Pos (25.0% each)"
-    description: "40/70 (9% Trail, 3% SL) with up to 4 concurrent positions"
-    rsi_oversold: 40.0
-    rsi_overbought: 70.0
-    ceiling_exit_mode: trail_on_ceiling
-    ceiling_stop_pct: 0.09
-    max_open_positions: 4
-    position_size_pct: 0.25
   - name: pos_4_recovery
-    label: "Max 4 Pos — RSI Recovery"
-    description: "40/70 (9% Trail, 3% SL), buys only when RSI turns up from <= 40"
+    label: "Max 4 Pos — Recovery (Cash)"
+    description: "40/70 (9% Trail, 3% SL), RSI recovery, idle cash earns 0%"
     rsi_oversold: 40.0
     rsi_overbought: 70.0
     ceiling_exit_mode: trail_on_ceiling
@@ -87,4 +78,27 @@ arms:
     max_open_positions: 4
     position_size_pct: 0.25
     require_rsi_recovery: true
+    idle_cash_mode: none
+  - name: pos_4_recovery_tbill
+    label: "Max 4 Pos — Recovery + T-Bill"
+    description: "40/70 (9% Trail, 3% SL), RSI recovery, idle cash swept into BIL"
+    rsi_oversold: 40.0
+    rsi_overbought: 70.0
+    ceiling_exit_mode: trail_on_ceiling
+    ceiling_stop_pct: 0.09
+    max_open_positions: 4
+    position_size_pct: 0.25
+    require_rsi_recovery: true
+    idle_cash_mode: tbill
+  - name: pos_4_recovery_spy
+    label: "Max 4 Pos — Recovery + SPY>200"
+    description: "40/70 (9% Trail, 3% SL), RSI recovery, idle cash in SPY>200 else BIL"
+    rsi_oversold: 40.0
+    rsi_overbought: 70.0
+    ceiling_exit_mode: trail_on_ceiling
+    ceiling_stop_pct: 0.09
+    max_open_positions: 4
+    position_size_pct: 0.25
+    require_rsi_recovery: true
+    idle_cash_mode: spy_trend_tbill
 

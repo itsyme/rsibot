@@ -14,6 +14,8 @@ StrategyMode = Literal["momentum", "momentum_pullback", "mean_reversion"]
 VALID_STRATEGY_MODES: tuple[str, ...] = ("momentum", "momentum_pullback", "mean_reversion")
 CeilingExitMode = Literal["immediate", "trail_on_ceiling", "cross_under"]
 VALID_CEILING_EXIT_MODES: tuple[str, ...] = ("immediate", "trail_on_ceiling", "cross_under")
+IdleCashMode = Literal["none", "tbill", "spy_trend_tbill"]
+VALID_IDLE_CASH_MODES: tuple[str, ...] = ("none", "tbill", "spy_trend_tbill")
 
 
 @dataclass
@@ -32,6 +34,8 @@ class StrategyConfig:
     ceiling_stop_pct: float = 0.02
     ceiling_crossunder_rsi: float | None = None
     require_rsi_recovery: bool = False
+    idle_cash_mode: IdleCashMode = "none"
+    idle_cash_etf: str = "BIL"
 
     def validate(self) -> None:
         if self.mode not in VALID_STRATEGY_MODES:
@@ -52,6 +56,8 @@ class StrategyConfig:
             raise ValueError("strategy.ceiling_stop_pct must be in (0, 1).")
         if self.ceiling_crossunder_rsi is not None and not (0 < self.ceiling_crossunder_rsi <= self.rsi_overbought):
             raise ValueError("strategy.ceiling_crossunder_rsi must be in (0, rsi_overbought].")
+        if self.idle_cash_mode not in VALID_IDLE_CASH_MODES:
+            raise ValueError(f"Invalid idle_cash_mode={self.idle_cash_mode!r}.")
 
 
 @dataclass
@@ -113,6 +119,8 @@ class ArmConfig:
     position_size_pct: float | None = None
     stop_loss_pct: float | None = None
     require_rsi_recovery: bool = False
+    idle_cash_mode: IdleCashMode = "none"
+    idle_cash_etf: str = "BIL"
 
     def validate(self) -> None:
         if not self.name.strip():
@@ -133,32 +141,50 @@ class ArmConfig:
             raise ValueError(f"Arm {self.name!r}: position_size_pct must be in (0, 1].")
         if self.stop_loss_pct is not None and not (0.0 <= self.stop_loss_pct < 1.0):
             raise ValueError(f"Arm {self.name!r}: stop_loss_pct must be in [0, 1).")
+        if self.idle_cash_mode not in VALID_IDLE_CASH_MODES:
+            raise ValueError(f"Arm {self.name!r}: invalid idle_cash_mode {self.idle_cash_mode!r}.")
 
 
 def default_arms() -> list[ArmConfig]:
     return [
         ArmConfig(
-            "pos_4",
-            "Max 4 Pos (25.0% each)",
-            40.0,
-            70.0,
-            "40/70 (9% Trail, 3% SL) with up to 4 concurrent positions",
-            ceiling_exit_mode="trail_on_ceiling",
-            ceiling_stop_pct=0.09,
-            max_open_positions=4,
-            position_size_pct=0.25,
-        ),
-        ArmConfig(
             "pos_4_recovery",
-            "Max 4 Pos — RSI Recovery",
+            "Max 4 Pos — Recovery (Cash)",
             40.0,
             70.0,
-            "40/70 (9% Trail, 3% SL), buys only when RSI turns up from <= 40",
+            "40/70 (9% Trail, 3% SL), RSI recovery, idle cash earns 0%",
             ceiling_exit_mode="trail_on_ceiling",
             ceiling_stop_pct=0.09,
             max_open_positions=4,
             position_size_pct=0.25,
             require_rsi_recovery=True,
+            idle_cash_mode="none",
+        ),
+        ArmConfig(
+            "pos_4_recovery_tbill",
+            "Max 4 Pos — Recovery + T-Bill",
+            40.0,
+            70.0,
+            "40/70 (9% Trail, 3% SL), RSI recovery, idle cash swept into BIL",
+            ceiling_exit_mode="trail_on_ceiling",
+            ceiling_stop_pct=0.09,
+            max_open_positions=4,
+            position_size_pct=0.25,
+            require_rsi_recovery=True,
+            idle_cash_mode="tbill",
+        ),
+        ArmConfig(
+            "pos_4_recovery_spy",
+            "Max 4 Pos — Recovery + SPY>200",
+            40.0,
+            70.0,
+            "40/70 (9% Trail, 3% SL), RSI recovery, idle cash in SPY>200 else BIL",
+            ceiling_exit_mode="trail_on_ceiling",
+            ceiling_stop_pct=0.09,
+            max_open_positions=4,
+            position_size_pct=0.25,
+            require_rsi_recovery=True,
+            idle_cash_mode="spy_trend_tbill",
         ),
     ]
 

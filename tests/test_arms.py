@@ -21,15 +21,15 @@ def _bars(closes: list[float]) -> pd.DataFrame:
     return pd.DataFrame({"close": closes}, index=idx)
 
 
-def test_config_loads_pos4_and_recovery_arms():
+def test_config_loads_cash_sweep_arms():
     cfg = load_config("config.yaml")
     assert cfg.symbols == ["SPY", "QQQ", "IWM", "EFA", "GLD", "TLT", "DBC", "UUP"]
     assert cfg.risk.stop_loss_pct == 0.03
     assert cfg.risk.max_open_positions == 4
     assert cfg.risk.position_size_pct == 0.25
-    assert [a.name for a in cfg.arms] == ["pos_4", "pos_4_recovery"]
-    assert [a.require_rsi_recovery for a in cfg.arms] == [False, True]
-    assert all(a.max_open_positions == 4 and a.position_size_pct == 0.25 and a.ceiling_stop_pct == 0.09 for a in cfg.arms)
+    assert [a.name for a in cfg.arms] == ["pos_4_recovery", "pos_4_recovery_tbill", "pos_4_recovery_spy"]
+    assert [a.idle_cash_mode for a in cfg.arms] == ["none", "tbill", "spy_trend_tbill"]
+    assert all(a.require_rsi_recovery and a.max_open_positions == 4 and a.ceiling_stop_pct == 0.09 for a in cfg.arms)
 
 
 def test_trailing_stop_on_ceiling_and_persistence(tmp_path):
@@ -57,7 +57,7 @@ def test_trailing_stop_on_ceiling_and_persistence(tmp_path):
     store_file = tmp_path / "portfolio_state.json"
     dash_html = tmp_path / "live_dashboard.html"
 
-    # Day 1: RSI is falling below 40 -> pos_4 buys immediately, pos_4_recovery waits
+    # Day 1: RSI is falling below 40 -> all recovery arms wait
     day1 = run_all_arms(
         cfg,
         store_path=store_file,
@@ -67,12 +67,10 @@ def test_trailing_stop_on_ceiling_and_persistence(tmp_path):
         bars_override={"SPY": _bars(dip)},
         clock_override=_open_clock(),
     )
-    by1 = {s.arm.name: s for s in day1}
-    assert by1["pos_4"].open_positions == 1
-    assert 7_400.0 <= by1["pos_4"].cash <= 7_600.0  # ~25% allocated
-    assert by1["pos_4_recovery"].open_positions == 0
+    assert len(day1) == 3
+    assert all(s.open_positions == 0 for s in day1)
 
-    # Day 2: price bounces slightly (RSI turns up from <= 40) -> pos_4_recovery enters
+    # Day 2: price bounces slightly (RSI turns up from <= 40) -> all recovery arms enter
     day2 = run_all_arms(
         cfg,
         store_path=store_file,
@@ -82,11 +80,9 @@ def test_trailing_stop_on_ceiling_and_persistence(tmp_path):
         bars_override={"SPY": _bars(dip + [91.5])},
         clock_override=_open_clock(),
     )
-    by2 = {s.arm.name: s for s in day2}
-    assert by2["pos_4"].open_positions == 1
-    assert by2["pos_4_recovery"].open_positions == 1
+    assert all(s.open_positions == 1 for s in day2)
 
-    # Day 3: sharp drop triggers 3% base stop-loss on both arms
+    # Day 3: sharp drop triggers 3% base stop-loss on all arms
     day3 = run_all_arms(
         cfg,
         store_path=store_file,

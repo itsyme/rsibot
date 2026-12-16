@@ -1,5 +1,5 @@
 {
-  "updated_at_utc": "2026-12-16T02:52:06.735964+00:00",
+  "updated_at_utc": "2026-12-16T06:20:14.633442+00:00",
   "last_run_date": null,
   "symbols": [
     "SPY",
@@ -13,10 +13,10 @@
   ],
   "strategy_mode": "momentum_pullback",
   "arms": {
-    "pos_4": {
-      "name": "pos_4",
-      "label": "Max 4 Pos (25.0% each)",
-      "description": "40/70 (9% Trail, 3% SL) with up to 4 concurrent positions",
+    "pos_4_recovery": {
+      "name": "pos_4_recovery",
+      "label": "Max 4 Pos \u2014 Recovery (Cash)",
+      "description": "40/70 (9% Trail, 3% SL), RSI recovery, idle cash earns 0%",
       "rsi_oversold": 40.0,
       "rsi_overbought": 70.0,
       "ceiling_exit_mode": "trail_on_ceiling",
@@ -31,10 +31,28 @@
       "equity_history": [],
       "trades": []
     },
-    "pos_4_recovery": {
-      "name": "pos_4_recovery",
-      "label": "Max 4 Pos \u2014 RSI Recovery",
-      "description": "40/70 (9% Trail, 3% SL), buys only when RSI turns up from <= 40",
+    "pos_4_recovery_tbill": {
+      "name": "pos_4_recovery_tbill",
+      "label": "Max 4 Pos \u2014 Recovery + T-Bill",
+      "description": "40/70 (9% Trail, 3% SL), RSI recovery, idle cash swept into BIL",
+      "rsi_oversold": 40.0,
+      "rsi_overbought": 70.0,
+      "ceiling_exit_mode": "trail_on_ceiling",
+      "ceiling_stop_pct": 0.09,
+      "ceiling_crossunder_rsi": null,
+      "pause_during_earnings": false,
+      "initial_equity": 10000.0,
+      "peak_equity": 10000.0,
+      "cash": 10000.0,
+      "last_run_date": null,
+      "holdings": {},
+      "equity_history": [],
+      "trades": []
+    },
+    "pos_4_recovery_spy": {
+      "name": "pos_4_recovery_spy",
+      "label": "Max 4 Pos \u2014 Recovery + SPY>200",
+      "description": "40/70 (9% Trail, 3% SL), RSI recovery, idle cash in SPY>200 else BIL",
       "rsi_oversold": 40.0,
       "rsi_overbought": 70.0,
       "ceiling_exit_mode": "trail_on_ceiling",

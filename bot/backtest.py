@@ -216,18 +216,30 @@ def run_backtest(
     cash = float(initial_capital)
     # open_positions[sym] = {"qty": float, "entry_price": float, "entry_date": Timestamp, "peak_price": float}
     open_positions: dict[str, dict] = {}
+    sweep_pos: dict | None = None  # {"symbol": str, "qty": float}
     trades: list[BacktestTrade] = []
     equity_records: list[tuple[pd.Timestamp, float]] = []
     cash_pcts: list[float] = []
 
     fee_rate = commission_bps / 10_000.0
+    trade_symbols = [s for s in config.symbols if s in enriched]
 
     for dt in calendar:
+        # 0. Mark-to-market & unwind idle-cash sweep into available cash for today's decisions
+        if sweep_pos is not None:
+            s_sym = sweep_pos["symbol"]
+            s_df = enriched.get(s_sym)
+            if s_df is not None and not s_df.loc[:dt].empty:
+                s_price = float(s_df.loc[:dt, "close"].iloc[-1])
+                cash += float(sweep_pos["qty"]) * s_price
+            sweep_pos = None
+
         # 1. Mark-to-market & evaluate exits (unless paused for earnings season)
         buy_candidates: list[tuple[str, float, float, str]] = []  # (symbol, price, priority, reason)
         paused_today = config.strategy.pause_during_earnings and is_in_earnings_season(dt)
 
-        for sym, df in enriched.items():
+        for sym in trade_symbols:
+            df = enriched[sym]
             if paused_today:
                 break
             if dt not in df.index:
@@ -332,13 +344,41 @@ def run_backtest(
                 "ceiling_peak": 0.0,
             }
 
+        # 3b. Sweep any remaining idle cash into T-bills (BIL) or SPY>200-SMA
+        idle_mode = config.strategy.idle_cash_mode
+        if idle_mode != "none" and cash > 1e-6:
+            target_sym: str | None = None
+            if idle_mode == "tbill":
+                target_sym = config.strategy.idle_cash_etf
+            elif idle_mode == "spy_trend_tbill":
+                spy_df = enriched.get("SPY")
+                if spy_df is not None and dt in spy_df.index:
+                    spy_row = spy_df.loc[dt]
+                    if isinstance(spy_row, pd.DataFrame):
+                        spy_row = spy_row.iloc[-1]
+                    spy_close = float(spy_row["close"])
+                    spy_sma = spy_row["trend_sma"]
+                    if pd.notna(spy_sma) and spy_close > float(spy_sma):
+                        target_sym = "SPY"
+                if target_sym is None:
+                    target_sym = config.strategy.idle_cash_etf
+            if target_sym and target_sym in enriched and not enriched[target_sym].loc[:dt].empty:
+                t_price = float(enriched[target_sym].loc[:dt, "close"].iloc[-1])
+                if t_price > 0:
+                    sweep_pos = {"symbol": target_sym, "qty": cash / t_price}
+                    cash = 0.0
+
         # 4. Record end-of-day equity
         eod_holdings = 0.0
         for sym, pos in open_positions.items():
             df = enriched[sym]
             last_price = float(df.loc[:dt, "close"].iloc[-1])
             eod_holdings += pos["qty"] * last_price
-        eod_equity = cash + eod_holdings
+        eod_sweep = 0.0
+        if sweep_pos is not None:
+            s_df = enriched[sweep_pos["symbol"]]
+            eod_sweep = float(sweep_pos["qty"]) * float(s_df.loc[:dt, "close"].iloc[-1])
+        eod_equity = cash + eod_holdings + eod_sweep
         equity_records.append((dt, eod_equity))
         cash_pcts.append((cash / eod_equity * 100.0) if eod_equity > 0 else 100.0)
 
@@ -421,6 +461,8 @@ def compare_arms(
             ceiling_stop_pct=arm.ceiling_stop_pct,
             ceiling_crossunder_rsi=arm.ceiling_crossunder_rsi,
             require_rsi_recovery=arm.require_rsi_recovery,
+            idle_cash_mode=arm.idle_cash_mode,
+            idle_cash_etf=arm.idle_cash_etf,
         )
         arm_risk = replace(
             config.risk,
