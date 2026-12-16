@@ -95,7 +95,7 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Exit without trading if the US market is currently closed (recommended for scheduled runs)",
     )
-    p_arms.add_argument("--capital", type=float, default=100_000.0, help="Starting capital per arm (default: 100000)")
+    p_arms.add_argument("--capital", type=float, default=10_000.0, help="Starting capital per arm (default: 10000)")
 
     p_arms_rep = subparsers.add_parser(
         "arms-report",
@@ -125,7 +125,7 @@ def main(argv: list[str] | None = None) -> int:
     p_bt = subparsers.add_parser("backtest", help="Backtest strategy on historical daily bars via yfinance")
     p_bt.add_argument("--start", default="2021-01-01", help="Backtest start date YYYY-MM-DD (default: 2021-01-01)")
     p_bt.add_argument("--end", default=None, help="Backtest end date YYYY-MM-DD (default: today)")
-    p_bt.add_argument("--capital", type=float, default=100_000.0, help="Starting capital (default: 100000)")
+    p_bt.add_argument("--capital", type=float, default=10_000.0, help="Starting capital (default: 10000)")
     p_bt.add_argument(
         "--mode",
         choices=["momentum_pullback", "momentum", "mean_reversion"],
@@ -147,7 +147,7 @@ def main(argv: list[str] | None = None) -> int:
     p_dash = subparsers.add_parser("dashboard", help="Generate a standalone interactive HTML results dashboard")
     p_dash.add_argument("--start", default="2021-01-01", help="Backtest start date YYYY-MM-DD (default: 2021-01-01)")
     p_dash.add_argument("--end", default=None, help="Backtest end date YYYY-MM-DD (default: today)")
-    p_dash.add_argument("--capital", type=float, default=100_000.0, help="Starting capital (default: 100000)")
+    p_dash.add_argument("--capital", type=float, default=10_000.0, help="Starting capital (default: 10000)")
     p_dash.add_argument(
         "--output",
         default="reports/dashboard.html",

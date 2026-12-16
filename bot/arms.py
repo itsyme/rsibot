@@ -221,7 +221,7 @@ def run_all_arms(
     config: BotConfig,
     store_path: str | Path = DEFAULT_STORE_PATH,
     live_dashboard_path: str | Path | None = "reports/live_dashboard.html",
-    initial_cash: float = 100_000.0,
+    initial_cash: float = 10_000.0,
     dry_run: bool = False,
     only_if_market_open: bool = False,
     use_alpaca_data: bool = False,

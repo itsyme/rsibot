@@ -18,7 +18,7 @@ on:
       capital:
         description: "Starting capital ($)"
         type: string
-        default: "100000"
+        default: "10000"
 
 jobs:
   backtest:

@@ -24,7 +24,7 @@ class LocalPaperBroker:
     def __init__(
         self,
         ledger_path: str | Path = "logs/paper_broker.json",
-        initial_cash: float = 100_000.0,
+        initial_cash: float = 10_000.0,
     ) -> None:
         self.ledger_path = Path(ledger_path)
         self.initial_cash = float(initial_cash)

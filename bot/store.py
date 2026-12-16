@@ -37,7 +37,7 @@ class JsonPortfolioStore:
     def __init__(self, path: str | Path = DEFAULT_STORE_PATH) -> None:
         self.path = Path(path)
 
-    def load(self, config: BotConfig, initial_cash: float = 100_000.0) -> dict:
+    def load(self, config: BotConfig, initial_cash: float = 10_000.0) -> dict:
         data: dict = {}
         if self.path.exists():
             try:
