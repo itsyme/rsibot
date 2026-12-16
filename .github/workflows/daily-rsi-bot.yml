@@ -34,12 +34,12 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
       - name: Set up Python 3.12
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: "pip"
@@ -122,7 +122,7 @@ jobs:
 
       - name: Upload 5-arm live dashboard artifact
         if: steps.guard.outputs.should_run == 'true' && hashFiles('reports/live_dashboard.html') != ''
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: live-dashboard-5-arms
           path: reports/live_dashboard.html
