@@ -64,38 +64,14 @@ logging:
   level: INFO
   trade_log_csv: logs/trades.csv
 
-# 6 parallel arms on Floor 40 / Ceil 70 (1 baseline + 5 trailing stop % variants; $10k each)
+# 4 parallel arms on Floor 40 / Ceil 70 (baseline + 5%, 6%, 7% trailing stop on ceiling; $10k each)
 arms:
-  # --- Baseline ---
   - name: floor40_ceil70
     label: "40 / 70 (Immediate)"
     description: "Baseline: buy RSI <= 40, sell immediately at RSI >= 70"
     rsi_oversold: 40.0
     rsi_overbought: 70.0
     ceiling_exit_mode: immediate
-
-  # --- Trailing stop % once RSI >= 70 ---
-  - name: floor40_ceil70_trail1
-    label: "40 / 70 (1% Trail)"
-    description: "Buy RSI <= 40, arm 1% trailing stop once RSI >= 70"
-    rsi_oversold: 40.0
-    rsi_overbought: 70.0
-    ceiling_exit_mode: trail_on_ceiling
-    ceiling_stop_pct: 0.01
-  - name: floor40_ceil70_trail2
-    label: "40 / 70 (2% Trail)"
-    description: "Buy RSI <= 40, arm 2% trailing stop once RSI >= 70"
-    rsi_oversold: 40.0
-    rsi_overbought: 70.0
-    ceiling_exit_mode: trail_on_ceiling
-    ceiling_stop_pct: 0.02
-  - name: floor40_ceil70_trail3
-    label: "40 / 70 (3% Trail)"
-    description: "Buy RSI <= 40, arm 3% trailing stop once RSI >= 70"
-    rsi_oversold: 40.0
-    rsi_overbought: 70.0
-    ceiling_exit_mode: trail_on_ceiling
-    ceiling_stop_pct: 0.03
   - name: floor40_ceil70_trail5
     label: "40 / 70 (5% Trail)"
     description: "Buy RSI <= 40, arm 5% trailing stop once RSI >= 70"
@@ -103,6 +79,13 @@ arms:
     rsi_overbought: 70.0
     ceiling_exit_mode: trail_on_ceiling
     ceiling_stop_pct: 0.05
+  - name: floor40_ceil70_trail6
+    label: "40 / 70 (6% Trail)"
+    description: "Buy RSI <= 40, arm 6% trailing stop once RSI >= 70"
+    rsi_oversold: 40.0
+    rsi_overbought: 70.0
+    ceiling_exit_mode: trail_on_ceiling
+    ceiling_stop_pct: 0.06
   - name: floor40_ceil70_trail7
     label: "40 / 70 (7% Trail)"
     description: "Buy RSI <= 40, arm 7% trailing stop once RSI >= 70"

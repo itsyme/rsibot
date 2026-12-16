@@ -135,7 +135,7 @@ def default_arms() -> list[ArmConfig]:
             ceiling_exit_mode="immediate",
         )
     ]
-    for pct in (1, 2, 3, 5, 7):
+    for pct in (5, 6, 7):
         arms.append(
             ArmConfig(
                 f"floor40_ceil70_trail{pct}",

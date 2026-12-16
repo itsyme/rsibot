@@ -21,29 +21,30 @@ def _bars(closes: list[float]) -> pd.DataFrame:
     return pd.DataFrame({"close": closes}, index=idx)
 
 
-def test_config_loads_six_floor40_ceil70_arms():
+def test_config_loads_four_floor40_ceil70_arms_and_expanded_universe():
     cfg = load_config("config.yaml")
-    assert len(cfg.arms) == 6
+    assert cfg.symbols == ["SPY", "QQQ", "IWM", "EFA", "GLD", "TLT", "DBC", "UUP"]
+    assert len(cfg.arms) == 4
     assert all(a.rsi_oversold == 40.0 and a.rsi_overbought == 70.0 for a in cfg.arms)
     trails = [a.ceiling_stop_pct for a in cfg.arms if a.ceiling_exit_mode == "trail_on_ceiling"]
-    assert trails == [0.01, 0.02, 0.03, 0.05, 0.07]
+    assert trails == [0.05, 0.06, 0.07]
 
 
 def test_trailing_stop_on_ceiling_and_persistence(tmp_path):
-    # 3% trailing stop on ceiling
-    cfg_t3 = StrategyConfig(
-        mode="mean_reversion", rsi_overbought=70.0, ceiling_exit_mode="trail_on_ceiling", ceiling_stop_pct=0.03
+    # 6% trailing stop on ceiling
+    cfg_t6 = StrategyConfig(
+        mode="mean_reversion", rsi_overbought=70.0, ceiling_exit_mode="trail_on_ceiling", ceiling_stop_pct=0.06
     )
-    ex, _, trig, peak = evaluate_ceiling_exit(cfg_t3, price=100.0, rsi=71.0, trend_sma=90.0)
+    ex, _, trig, peak = evaluate_ceiling_exit(cfg_t6, price=100.0, rsi=71.0, trend_sma=90.0)
     assert ex is False and trig is True and peak == 100.0
     ex, _, trig, peak = evaluate_ceiling_exit(
-        cfg_t3, price=98.0, rsi=68.0, trend_sma=90.0, ceiling_triggered=trig, ceiling_peak=peak
+        cfg_t6, price=95.0, rsi=66.0, trend_sma=90.0, ceiling_triggered=trig, ceiling_peak=peak
     )
     assert ex is False
     ex, reason, _, _ = evaluate_ceiling_exit(
-        cfg_t3, price=96.5, rsi=64.0, trend_sma=90.0, ceiling_triggered=trig, ceiling_peak=peak
+        cfg_t6, price=93.5, rsi=62.0, trend_sma=90.0, ceiling_triggered=trig, ceiling_peak=peak
     )
-    assert ex is True and "3% trailing stop" in reason
+    assert ex is True and "6% trailing stop" in reason
 
     cfg = BotConfig(
         symbols=["SPY"],
@@ -64,9 +65,9 @@ def test_trailing_stop_on_ceiling_and_persistence(tmp_path):
         bars_override={"SPY": _bars(dip)},
         clock_override=_open_clock(),
     )
-    assert len(day1) == 6
+    assert len(day1) == 4
     assert all(s.open_positions == 1 for s in day1)
 
     persisted = json.loads(store_file.read_text(encoding="utf-8"))
-    assert len(persisted["arms"]) == 6
-    assert persisted["arms"]["floor40_ceil70_trail5"]["ceiling_stop_pct"] == 0.05
+    assert len(persisted["arms"]) == 4
+    assert persisted["arms"]["floor40_ceil70_trail6"]["ceiling_stop_pct"] == 0.06
