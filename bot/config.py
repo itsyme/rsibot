@@ -127,15 +127,14 @@ class ArmConfig:
 def default_arms() -> list[ArmConfig]:
     return [
         ArmConfig(
-            f"floor40_ceil70_trail{pct}",
-            f"40 / 70 ({pct}% Trail)",
+            "floor40_ceil70_trail9",
+            "40 / 70 (9% Trail)",
             40.0,
             70.0,
-            f"Buy RSI <= 40 above 200-SMA, arm {pct}% trailing stop once RSI >= 70",
+            "Buy RSI <= 40 above 200-SMA, arm 9% trailing stop once RSI >= 70",
             ceiling_exit_mode="trail_on_ceiling",
-            ceiling_stop_pct=pct / 100.0,
+            ceiling_stop_pct=0.09,
         )
-        for pct in (7, 8, 9, 10)
     ]
 
 
