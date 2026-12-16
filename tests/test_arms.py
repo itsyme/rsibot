@@ -21,12 +21,13 @@ def _bars(closes: list[float]) -> pd.DataFrame:
     return pd.DataFrame({"close": closes}, index=idx)
 
 
-def test_config_loads_base_stop_loss_arms():
+def test_config_loads_three_arms_with_3pct_stop_loss():
     cfg = load_config("config.yaml")
     assert cfg.symbols == ["SPY", "QQQ", "IWM", "EFA", "GLD", "TLT", "DBC", "UUP"]
-    assert len(cfg.arms) == 6
-    assert [a.stop_loss_pct for a in cfg.arms] == [0.0, 0.03, 0.05, 0.07, 0.10, 0.15]
-    assert all(a.ceiling_stop_pct == 0.09 and a.max_open_positions == 4 for a in cfg.arms)
+    assert cfg.risk.stop_loss_pct == 0.03
+    assert len(cfg.arms) == 3
+    assert [a.max_open_positions for a in cfg.arms] == [3, 4, 5]
+    assert all(a.ceiling_stop_pct == 0.09 for a in cfg.arms)
 
 
 def test_trailing_stop_on_ceiling_and_persistence(tmp_path):
@@ -47,7 +48,7 @@ def test_trailing_stop_on_ceiling_and_persistence(tmp_path):
     cfg = BotConfig(
         symbols=["SPY"],
         strategy=StrategyConfig(mode="mean_reversion", rsi_period=5, use_trend_filter=False),
-        risk=RiskConfig(position_size_pct=0.25, max_open_positions=4, stop_loss_pct=0.05, trailing_stop_pct=0.0),
+        risk=RiskConfig(position_size_pct=0.20, max_open_positions=5, stop_loss_pct=0.03, trailing_stop_pct=0.0),
     )
 
     dip = [100.0] * 10 + [98.0, 96.0, 94.0, 92.0, 90.0]
@@ -63,20 +64,19 @@ def test_trailing_stop_on_ceiling_and_persistence(tmp_path):
         bars_override={"SPY": _bars(dip)},
         clock_override=_open_clock(),
     )
-    assert len(day1) == 6
+    assert len(day1) == 3
     assert all(s.open_positions == 1 for s in day1)
+    by_name = {s.arm.name: s for s in day1}
+    assert by_name["pos_3"].cash < by_name["pos_5"].cash
 
-    # Day 2: 4% drop (90 -> 86.4) triggers sl_3 (3%) but NOT sl_0 (Off) or sl_5 (5%)!
+    # Day 2: 3.5% drop triggers 3% base stop-loss on all 3 arms
     day2 = run_all_arms(
         cfg,
         store_path=store_file,
         live_dashboard_path=dash_html,
         initial_cash=10_000.0,
         trading_date_override="2025-03-04",
-        bars_override={"SPY": _bars(dip + [86.4])},
+        bars_override={"SPY": _bars(dip + [86.8])},
         clock_override=_open_clock(),
     )
-    by_name = {s.arm.name: s for s in day2}
-    assert by_name["sl_3"].open_positions == 0
-    assert by_name["sl_0"].open_positions == 1
-    assert by_name["sl_5"].open_positions == 1
+    assert all(s.open_positions == 0 for s in day2)

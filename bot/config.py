@@ -136,18 +136,17 @@ class ArmConfig:
 def default_arms() -> list[ArmConfig]:
     return [
         ArmConfig(
-            f"sl_{pct}",
-            f"Base SL {'Off (0%)' if pct == 0 else f'{pct}%'} (Max 4 Pos)",
+            f"pos_{n}",
+            f"Max {n} Pos ({100.0 / n:.1f}% each)",
             40.0,
             70.0,
-            f"40/70 (9% Trail, Max 4 Pos) with {'no hard stop-loss' if pct == 0 else f'{pct}% base stop-loss'}",
+            f"40/70 (9% Trail, 3% SL) with up to {n} concurrent positions",
             ceiling_exit_mode="trail_on_ceiling",
             ceiling_stop_pct=0.09,
-            max_open_positions=4,
-            position_size_pct=0.25,
-            stop_loss_pct=pct / 100.0,
+            max_open_positions=n,
+            position_size_pct=round(1.0 / n, 4),
         )
-        for pct in (0, 3, 5, 7, 10, 15)
+        for n in range(3, 6)
     ]
 
 

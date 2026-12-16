@@ -1,5 +1,5 @@
 {
-  "updated_at_utc": "2026-12-16T02:42:56.947642+00:00",
+  "updated_at_utc": "2026-12-16T02:46:27.797590+00:00",
   "last_run_date": null,
   "symbols": [
     "SPY",
@@ -13,10 +13,10 @@
   ],
   "strategy_mode": "momentum_pullback",
   "arms": {
-    "sl_0": {
-      "name": "sl_0",
-      "label": "Base SL Off (0%) (Max 4 Pos)",
-      "description": "40/70 (9% Trail, Max 4 Pos) with no hard stop-loss",
+    "pos_3": {
+      "name": "pos_3",
+      "label": "Max 3 Pos (33.3% each)",
+      "description": "40/70 (9% Trail, 3% SL) with up to 3 concurrent positions",
       "rsi_oversold": 40.0,
       "rsi_overbought": 70.0,
       "ceiling_exit_mode": "trail_on_ceiling",
@@ -31,10 +31,10 @@
       "equity_history": [],
       "trades": []
     },
-    "sl_3": {
-      "name": "sl_3",
-      "label": "Base SL 3% (Max 4 Pos)",
-      "description": "40/70 (9% Trail, Max 4 Pos) with 3% base stop-loss",
+    "pos_4": {
+      "name": "pos_4",
+      "label": "Max 4 Pos (25.0% each)",
+      "description": "40/70 (9% Trail, 3% SL) with up to 4 concurrent positions",
       "rsi_oversold": 40.0,
       "rsi_overbought": 70.0,
       "ceiling_exit_mode": "trail_on_ceiling",
@@ -49,64 +49,10 @@
       "equity_history": [],
       "trades": []
     },
-    "sl_5": {
-      "name": "sl_5",
-      "label": "Base SL 5% (Max 4 Pos)",
-      "description": "40/70 (9% Trail, Max 4 Pos) with 5% base stop-loss",
-      "rsi_oversold": 40.0,
-      "rsi_overbought": 70.0,
-      "ceiling_exit_mode": "trail_on_ceiling",
-      "ceiling_stop_pct": 0.09,
-      "ceiling_crossunder_rsi": null,
-      "pause_during_earnings": false,
-      "initial_equity": 10000.0,
-      "peak_equity": 10000.0,
-      "cash": 10000.0,
-      "last_run_date": null,
-      "holdings": {},
-      "equity_history": [],
-      "trades": []
-    },
-    "sl_7": {
-      "name": "sl_7",
-      "label": "Base SL 7% (Max 4 Pos)",
-      "description": "40/70 (9% Trail, Max 4 Pos) with 7% base stop-loss",
-      "rsi_oversold": 40.0,
-      "rsi_overbought": 70.0,
-      "ceiling_exit_mode": "trail_on_ceiling",
-      "ceiling_stop_pct": 0.09,
-      "ceiling_crossunder_rsi": null,
-      "pause_during_earnings": false,
-      "initial_equity": 10000.0,
-      "peak_equity": 10000.0,
-      "cash": 10000.0,
-      "last_run_date": null,
-      "holdings": {},
-      "equity_history": [],
-      "trades": []
-    },
-    "sl_10": {
-      "name": "sl_10",
-      "label": "Base SL 10% (Max 4 Pos)",
-      "description": "40/70 (9% Trail, Max 4 Pos) with 10% base stop-loss",
-      "rsi_oversold": 40.0,
-      "rsi_overbought": 70.0,
-      "ceiling_exit_mode": "trail_on_ceiling",
-      "ceiling_stop_pct": 0.09,
-      "ceiling_crossunder_rsi": null,
-      "pause_during_earnings": false,
-      "initial_equity": 10000.0,
-      "peak_equity": 10000.0,
-      "cash": 10000.0,
-      "last_run_date": null,
-      "holdings": {},
-      "equity_history": [],
-      "trades": []
-    },
-    "sl_15": {
-      "name": "sl_15",
-      "label": "Base SL 15% (Max 4 Pos)",
-      "description": "40/70 (9% Trail, Max 4 Pos) with 15% base stop-loss",
+    "pos_5": {
+      "name": "pos_5",
+      "label": "Max 5 Pos (20.0% each)",
+      "description": "40/70 (9% Trail, 3% SL) with up to 5 concurrent positions",
       "rsi_oversold": 40.0,
       "rsi_overbought": 70.0,
       "ceiling_exit_mode": "trail_on_ceiling",
