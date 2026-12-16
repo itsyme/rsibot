@@ -163,10 +163,16 @@ def default_arms() -> list[ArmConfig]:
     ]
 
 
+DEFAULT_SYMBOLS: list[str] = [
+    "SPY", "QQQ", "IWM", "EFA", "GLD", "TLT", "DBC", "UUP",
+    "XLK", "XLF", "XLV", "XLE", "XLI", "XLP", "VNQ", "EEM",
+]
+
+
 @dataclass
 class BotConfig:
     mode: Literal["paper", "live"] = "paper"
-    symbols: list[str] = field(default_factory=lambda: ["SPY", "QQQ", "IWM", "EFA", "GLD", "TLT", "DBC", "UUP"])
+    symbols: list[str] = field(default_factory=lambda: list(DEFAULT_SYMBOLS))
     strategy: StrategyConfig = field(default_factory=StrategyConfig)
     risk: RiskConfig = field(default_factory=RiskConfig)
     schedule: ScheduleConfig = field(default_factory=ScheduleConfig)
@@ -224,7 +230,7 @@ def load_config(config_path: str | Path = "config.yaml", env_path: str | Path | 
 
     cfg = BotConfig(
         mode=mode,
-        symbols=raw.get("symbols", ["SPY", "QQQ", "IWM", "EFA", "GLD", "TLT", "DBC", "UUP"]),
+        symbols=raw.get("symbols", list(DEFAULT_SYMBOLS)),
         strategy=StrategyConfig(**strategy_raw),
         risk=RiskConfig(**risk_raw),
         schedule=ScheduleConfig(**schedule_raw),

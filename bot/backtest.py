@@ -45,6 +45,7 @@ class BacktestResult:
     avg_trade_return_pct: float
     trades: list[BacktestTrade]
     equity_curve: pd.Series
+    avg_cash_pct: float = 0.0
 
 
 def fetch_yfinance_bars(symbols: list[str], start: str, end: str | None = None) -> dict[str, pd.DataFrame]:
@@ -217,6 +218,7 @@ def run_backtest(
     open_positions: dict[str, dict] = {}
     trades: list[BacktestTrade] = []
     equity_records: list[tuple[pd.Timestamp, float]] = []
+    cash_pcts: list[float] = []
 
     fee_rate = commission_bps / 10_000.0
 
@@ -336,7 +338,9 @@ def run_backtest(
             df = enriched[sym]
             last_price = float(df.loc[:dt, "close"].iloc[-1])
             eod_holdings += pos["qty"] * last_price
-        equity_records.append((dt, cash + eod_holdings))
+        eod_equity = cash + eod_holdings
+        equity_records.append((dt, eod_equity))
+        cash_pcts.append((cash / eod_equity * 100.0) if eod_equity > 0 else 100.0)
 
     equity_curve = pd.Series(
         [val for _, val in equity_records],
@@ -365,6 +369,7 @@ def run_backtest(
     wins = sum(1 for t in trades if t.pnl > 0)
     win_rate_pct = (wins / total_trades * 100.0) if total_trades > 0 else 0.0
     avg_trade_return_pct = float(np.mean([t.return_pct for t in trades])) if total_trades > 0 else 0.0
+    avg_cash_pct = float(np.mean(cash_pcts)) if cash_pcts else 0.0
 
     return BacktestResult(
         strategy_mode=config.strategy.mode,
@@ -379,6 +384,7 @@ def run_backtest(
         avg_trade_return_pct=avg_trade_return_pct,
         trades=trades,
         equity_curve=equity_curve,
+        avg_cash_pct=avg_cash_pct,
     )
 
 

@@ -47,7 +47,7 @@ def apply_live_safeguard(config: BotConfig, live_flag: bool) -> None:
 def print_backtest_table(results: list[BacktestResult]) -> None:
     header = (
         f"{'Strategy / Arm':<34} {'Final Equity':>14} {'Total Ret':>10} {'CAGR':>8} "
-        f"{'Sharpe':>7} {'Max DD':>9} {'Trades':>7} {'Win Rate':>9}"
+        f"{'Sharpe':>7} {'Max DD':>9} {'Trades':>7} {'Win Rate':>9} {'Avg Cash':>9}"
     )
     print("\n" + header)
     print("-" * len(header))
@@ -60,7 +60,8 @@ def print_backtest_table(results: list[BacktestResult]) -> None:
             f"{r.sharpe_ratio:>7.2f} "
             f"{r.max_drawdown_pct:>8.2f}% "
             f"{r.total_trades:>7d} "
-            f"{r.win_rate_pct:>8.1f}%"
+            f"{r.win_rate_pct:>8.1f}% "
+            f"{r.avg_cash_pct:>8.1f}%"
         )
     print()
 
