@@ -454,6 +454,7 @@ def compare_arms(
     bars_by_symbol: dict[str, pd.DataFrame],
     initial_capital: float = 100_000.0,
     eval_start: str | None = None,
+    commission_bps: float = 0.0,
 ) -> list[BacktestResult]:
     """Run historical backtests across all configured aggressiveness arms."""
     results: list[BacktestResult] = []
@@ -481,7 +482,13 @@ def compare_arms(
             ),
         )
         arm_cfg = replace(config, strategy=arm_strat, risk=arm_risk)
-        res = run_backtest(arm_cfg, bars_by_symbol, initial_capital=initial_capital, eval_start=eval_start)
+        res = run_backtest(
+            arm_cfg,
+            bars_by_symbol,
+            initial_capital=initial_capital,
+            commission_bps=commission_bps,
+            eval_start=eval_start,
+        )
         res.strategy_mode = arm.label
         results.append(res)
     return results

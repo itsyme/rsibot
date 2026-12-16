@@ -23,6 +23,10 @@ on:
         description: "Config YAML path (default: config.yaml)"
         type: string
         default: "config.yaml"
+      stress_test:
+        description: "Run split-period & slippage overfitting stress test instead"
+        type: boolean
+        default: false
 
 jobs:
   backtest:
@@ -36,6 +40,10 @@ jobs:
       - run: pip install -r requirements.txt
       - name: Run historical backtest on Yahoo Finance daily bars
         run: |
-          START_DATE=$(python -c "from datetime import date, timedelta; print((date.today() - timedelta(days=int('${{ inputs.lookback_days }}'))).isoformat())")
-          echo "=== Backtest: ${START_DATE} -> today | mode=${{ inputs.mode }} | capital=\$${{ inputs.capital }} | config=${{ inputs.config }} ==="
-          python main.py --config "${{ inputs.config }}" backtest --start "$START_DATE" --mode "${{ inputs.mode }}" --capital "${{ inputs.capital }}" --compare-arms
+          if [ "${{ inputs.stress_test }}" = "true" ]; then
+            python scripts/stress_test.py
+          else
+            START_DATE=$(python -c "from datetime import date, timedelta; print((date.today() - timedelta(days=int('${{ inputs.lookback_days }}'))).isoformat())")
+            echo "=== Backtest: ${START_DATE} -> today | mode=${{ inputs.mode }} | capital=\$${{ inputs.capital }} | config=${{ inputs.config }} ==="
+            python main.py --config "${{ inputs.config }}" backtest --start "$START_DATE" --mode "${{ inputs.mode }}" --capital "${{ inputs.capital }}" --compare-arms
+          fi
