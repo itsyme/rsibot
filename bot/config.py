@@ -103,12 +103,16 @@ class ArmConfig:
 
 def default_arms() -> list[ArmConfig]:
     return [
+        ArmConfig("floor40_ceil55", "Floor 40 / Ceil 55", 40.0, 55.0, "Buy RSI <= 40, fast exit at RSI >= 55"),
         ArmConfig("floor40_ceil60", "Floor 40 / Ceil 60", 40.0, 60.0, "Buy RSI <= 40, quick exit at RSI >= 60"),
+        ArmConfig("floor40_ceil65", "Floor 40 / Ceil 65", 40.0, 65.0, "Buy RSI <= 40, moderate exit at RSI >= 65"),
         ArmConfig("floor40_ceil70", "Floor 40 / Ceil 70", 40.0, 70.0, "Buy RSI <= 40, balanced exit at RSI >= 70"),
-        ArmConfig("floor40_ceil80", "Floor 40 / Ceil 80", 40.0, 80.0, "Buy RSI <= 40, let winners run to RSI >= 80"),
+        ArmConfig("floor40_ceil75", "Floor 40 / Ceil 75", 40.0, 75.0, "Buy RSI <= 40, extended exit at RSI >= 75"),
+        ArmConfig("floor45_ceil55", "Floor 45 / Ceil 55", 45.0, 55.0, "Active buy RSI <= 45, fast exit at RSI >= 55"),
         ArmConfig("floor45_ceil60", "Floor 45 / Ceil 60", 45.0, 60.0, "Active buy RSI <= 45, quick exit at RSI >= 60"),
+        ArmConfig("floor45_ceil65", "Floor 45 / Ceil 65", 45.0, 65.0, "Active buy RSI <= 45, moderate exit at RSI >= 65"),
         ArmConfig("floor45_ceil70", "Floor 45 / Ceil 70", 45.0, 70.0, "Active buy RSI <= 45, balanced exit at RSI >= 70"),
-        ArmConfig("floor45_ceil80", "Floor 45 / Ceil 80", 45.0, 80.0, "Active buy RSI <= 45, let winners run to RSI >= 80"),
+        ArmConfig("floor45_ceil75", "Floor 45 / Ceil 75", 45.0, 75.0, "Active buy RSI <= 45, extended exit at RSI >= 75"),
     ]
 
 

@@ -61,36 +61,56 @@ logging:
   level: INFO
   trade_log_csv: logs/trades.csv
 
-# 6 parallel asymmetrical arms (3 at floor 40, 3 at floor 45; persisted in data/portfolio_state.json at $10k each)
+# 10 parallel asymmetrical arms (5 at floor 40, 5 at floor 45; persisted in data/portfolio_state.json at $10k each)
 arms:
+  - name: floor40_ceil55
+    label: "Floor 40 / Ceil 55"
+    description: "Buy RSI <= 40, fast exit at RSI >= 55"
+    rsi_oversold: 40.0
+    rsi_overbought: 55.0
   - name: floor40_ceil60
     label: "Floor 40 / Ceil 60"
     description: "Buy RSI <= 40, quick exit at RSI >= 60"
     rsi_oversold: 40.0
     rsi_overbought: 60.0
+  - name: floor40_ceil65
+    label: "Floor 40 / Ceil 65"
+    description: "Buy RSI <= 40, moderate exit at RSI >= 65"
+    rsi_oversold: 40.0
+    rsi_overbought: 65.0
   - name: floor40_ceil70
     label: "Floor 40 / Ceil 70"
     description: "Buy RSI <= 40, balanced exit at RSI >= 70"
     rsi_oversold: 40.0
     rsi_overbought: 70.0
-  - name: floor40_ceil80
-    label: "Floor 40 / Ceil 80"
-    description: "Buy RSI <= 40, let winners run to RSI >= 80"
+  - name: floor40_ceil75
+    label: "Floor 40 / Ceil 75"
+    description: "Buy RSI <= 40, extended exit at RSI >= 75"
     rsi_oversold: 40.0
-    rsi_overbought: 80.0
+    rsi_overbought: 75.0
+  - name: floor45_ceil55
+    label: "Floor 45 / Ceil 55"
+    description: "Active buy RSI <= 45, fast exit at RSI >= 55"
+    rsi_oversold: 45.0
+    rsi_overbought: 55.0
   - name: floor45_ceil60
     label: "Floor 45 / Ceil 60"
     description: "Active buy RSI <= 45, quick exit at RSI >= 60"
     rsi_oversold: 45.0
     rsi_overbought: 60.0
+  - name: floor45_ceil65
+    label: "Floor 45 / Ceil 65"
+    description: "Active buy RSI <= 45, moderate exit at RSI >= 65"
+    rsi_oversold: 45.0
+    rsi_overbought: 65.0
   - name: floor45_ceil70
     label: "Floor 45 / Ceil 70"
     description: "Active buy RSI <= 45, balanced exit at RSI >= 70"
     rsi_oversold: 45.0
     rsi_overbought: 70.0
-  - name: floor45_ceil80
-    label: "Floor 45 / Ceil 80"
-    description: "Active buy RSI <= 45, let winners run to RSI >= 80"
+  - name: floor45_ceil75
+    label: "Floor 45 / Ceil 75"
+    description: "Active buy RSI <= 45, extended exit at RSI >= 75"
     rsi_oversold: 45.0
-    rsi_overbought: 80.0
+    rsi_overbought: 75.0
 
