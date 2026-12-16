@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Daily RSI Trading Bot — Results Dashboard</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div class="max-w-6xl mx-auto px-3 sm:px-6 py-5 space-y-5 min-w-0">
+
+    <!-- Header -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-[var(--border)]">
+      <div class="min-w-0">
+        <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="text-lg sm:text-xl font-semibold tracking-tight text-[var(--foreground)]">Daily RSI Trading Bot</h1>
+          <span id="dataSourceBadge" class="text-xs px-2 py-0.5 rounded-full border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] font-medium">Alpaca Equities</span>
+        </div>
+        <p id="metaSubtitle" class="text-xs text-[var(--muted-foreground)] mt-1"></p>
+      </div>
+
+      <!-- Strategy Selector -->
+      <div class="flex items-center gap-2 flex-wrap">
+        <label for="modeSelect" class="text-xs text-[var(--muted-foreground)] font-medium">Strategy:</label>
+        <select id="modeSelect" class="text-xs font-medium rounded-lg border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-[var(--primary)]">
+          <option value="momentum_pullback">Momentum Pullback (Buy Low RSI in Uptrend)</option>
+          <option value="momentum">Momentum Breakout (Buy RSI &gt; 55)</option>
+          <option value="mean_reversion">Mean Reversion (Buy RSI ≤ 30)</option>
+          <option value="compare">Compare All 3 Strategies</option>
+        </select>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="flex items-center gap-1 border-b border-[var(--border)] overflow-x-auto whitespace-nowrap pb-1" role="tablist">
+      <button data-tab="overview" class="tab-btn text-xs font-medium px-3 py-2 rounded-t-lg border-b-2 transition-colors">Overview &amp; Chart</button>
+      <button data-tab="watchlist" class="tab-btn text-xs font-medium px-3 py-2 rounded-t-lg border-b-2 transition-colors">Watchlist &amp; Live RSI</button>
+      <button data-tab="trades" class="tab-btn text-xs font-medium px-3 py-2 rounded-t-lg border-b-2 transition-colors">Trade Log</button>
+      <button data-tab="config" class="tab-btn text-xs font-medium px-3 py-2 rounded-t-lg border-b-2 transition-colors">Strategy Rules</button>
+    </nav>
+
+    <!-- TAB 1: OVERVIEW -->
+    <section id="tab-overview" class="space-y-5">
+      <!-- KPI Grid -->
+      <div id="kpiGrid" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+
+      <!-- Chart Card -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3 min-w-0">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <h2 id="chartTitle" class="text-sm font-semibold text-[var(--foreground)]">Portfolio Equity Curve</h2>
+            <p id="chartSubtitle" class="text-xs text-[var(--muted-foreground)]">Hover or drag across the chart to inspect daily values</p>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <div class="inline-flex rounded-lg border border-[var(--border)] bg-[var(--background)] p-0.5 text-xs">
+              <button id="btnEquity" class="px-2.5 py-1 rounded-md font-medium transition-colors">Equity ($)</button>
+              <button id="btnDrawdown" class="px-2.5 py-1 rounded-md font-medium transition-colors">Drawdown (%)</button>
+            </div>
+            <label class="inline-flex items-center gap-1.5 text-xs text-[var(--muted-foreground)] cursor-pointer select-none">
+              <input id="toggleBenchmark" type="checkbox" checked class="accent-[var(--primary)]" />
+              <span id="benchmarkLabel">SPY Benchmark</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Legend -->
+        <div id="chartLegend" class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs"></div>
+
+        <!-- Canvas Container -->
+        <div class="relative w-full h-72 sm:h-80">
+          <canvas id="perfCanvas" class="w-full h-full block"></canvas>
+          <div id="chartTooltip" class="hidden pointer-events-none absolute top-2 left-2 z-10 bg-[var(--card)] border border-[var(--border)] rounded-lg px-3 py-2 text-xs shadow-md space-y-1"></div>
+        </div>
+      </div>
+
+      <!-- Side-by-Side Comparison Table -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3 min-w-0">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <h2 class="text-sm font-semibold text-[var(--foreground)]">Strategy Comparison</h2>
+          <span class="text-xs text-[var(--muted-foreground)]">Click any row to inspect that strategy</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+                <th class="py-2 pr-3 font-medium">Strategy</th>
+                <th class="py-2 px-3 font-medium text-right">Final Equity</th>
+                <th class="py-2 px-3 font-medium text-right">Total Return</th>
+                <th class="py-2 px-3 font-medium text-right">CAGR</th>
+                <th class="py-2 px-3 font-medium text-right">Sharpe</th>
+                <th class="py-2 px-3 font-medium text-right">Max DD</th>
+                <th class="py-2 px-3 font-medium text-right">Trades</th>
+                <th class="py-2 pl-3 font-medium text-right">Win Rate</th>
+              </tr>
+            </thead>
+            <tbody id="compareTableBody" class="divide-y divide-[var(--border)] tabular-nums"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: WATCHLIST & LIVE RSI -->
+    <section id="tab-watchlist" class="hidden space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3 min-w-0">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-semibold text-[var(--foreground)]">Watchlist Daily RSI &amp; Signals</h2>
+            <p id="watchlistSubtitle" class="text-xs text-[var(--muted-foreground)]"></p>
+          </div>
+          <div class="flex items-center gap-3 text-xs text-[var(--muted-foreground)]">
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[var(--success)]"></span>Oversold (&le;30)</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[var(--error)]"></span>Overbought (&ge;70)</span>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+                <th class="py-2 pr-3 font-medium">Symbol</th>
+                <th class="py-2 px-3 font-medium text-right">Close</th>
+                <th class="py-2 px-3 font-medium text-right">1D Chg</th>
+                <th class="py-2 px-3 font-medium w-44">14-Day RSI</th>
+                <th class="py-2 px-3 font-medium">200-SMA Trend</th>
+                <th class="py-2 pl-3 font-medium">Signal &amp; Reason</th>
+              </tr>
+            </thead>
+            <tbody id="watchlistBody" class="divide-y divide-[var(--border)] tabular-nums"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: TRADE LOG -->
+    <section id="tab-trades" class="hidden space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3 min-w-0">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <h2 id="tradesHeading" class="text-sm font-semibold text-[var(--foreground)]">Completed Trades</h2>
+            <p id="tradesSummary" class="text-xs text-[var(--muted-foreground)]"></p>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <select id="tradeSymbolFilter" class="text-xs rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] px-2.5 py-1.5">
+              <option value="ALL">All Symbols</option>
+            </select>
+            <select id="tradeOutcomeFilter" class="text-xs rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] px-2.5 py-1.5">
+              <option value="ALL">All Outcomes</option>
+              <option value="WIN">Winners Only</option>
+              <option value="LOSS">Losers Only</option>
+            </select>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+                <th class="py-2 pr-3 font-medium">Symbol</th>
+                <th class="py-2 px-3 font-medium">Entry</th>
+                <th class="py-2 px-3 font-medium">Exit</th>
+                <th class="py-2 px-3 font-medium text-right">Qty</th>
+                <th class="py-2 px-3 font-medium text-right">Entry $</th>
+                <th class="py-2 px-3 font-medium text-right">Exit $</th>
+                <th class="py-2 px-3 font-medium text-right">P/L</th>
+                <th class="py-2 px-3 font-medium text-right">Return</th>
+                <th class="py-2 pl-3 font-medium">Exit Reason</th>
+              </tr>
+            </thead>
+            <tbody id="tradesBody" class="divide-y divide-[var(--border)] tabular-nums"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: STRATEGY RULES -->
+    <section id="tab-config" class="hidden space-y-4">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2">
+          <h3 class="text-sm font-semibold text-[var(--foreground)]">Momentum Pullback</h3>
+          <p class="text-xs text-[var(--muted-foreground)]">Buy low RSI dips only in stocks that are already in a long-term uptrend.</p>
+          <ul id="rulesPullback" class="text-xs space-y-1 pt-1 text-[var(--foreground)] list-disc list-inside"></ul>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2">
+          <h3 class="text-sm font-semibold text-[var(--foreground)]">Momentum Breakout</h3>
+          <p class="text-xs text-[var(--muted-foreground)]">Buy strength as RSI crosses above the momentum entry threshold and ride the trend.</p>
+          <ul id="rulesMomentum" class="text-xs space-y-1 pt-1 text-[var(--foreground)] list-disc list-inside"></ul>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2">
+          <h3 class="text-sm font-semibold text-[var(--foreground)]">Mean Reversion</h3>
+          <p class="text-xs text-[var(--muted-foreground)]">Pure buy-low / sell-high RSI strategy without a long-term trend filter.</p>
+          <ul id="rulesMeanRev" class="text-xs space-y-1 pt-1 text-[var(--foreground)] list-disc list-inside"></ul>
+        </div>
+      </div>
+
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2">
+        <h3 class="text-sm font-semibold text-[var(--foreground)]">Active Risk Controls</h3>
+        <div id="riskGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1"></div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const DATA = __DASHBOARD_DATA__;
+
+    const MODE_META = {
+      momentum_pullback: { label: "Momentum Pullback", colorVar: "--chart-1" },
+      momentum: { label: "Momentum Breakout", colorVar: "--chart-2" },
+      mean_reversion: { label: "Mean Reversion", colorVar: "--chart-3" }
+    };
+
+    const state = {
+      mode: DATA.default_mode || "momentum_pullback",
+      tab: "overview",
+      chartType: "equity", // "equity" | "drawdown"
+      showBenchmark: true,
+      hoverIdx: null,
+      tradeSymbol: "ALL",
+      tradeOutcome: "ALL"
+    };
+
+    const fmtMoney = (v) => "$" + Number(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const fmtPct = (v, signed = true) => {
+      const n = Number(v);
+      const sign = signed && n > 0 ? "+" : "";
+      return `${sign}${n.toFixed(2)}%`;
+    };
+    const cssVar = (name, fallback) => {
+      const val = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+      return val || fallback;
+    };
+
+    function activeStrategy() {
+      if (state.mode === "compare") {
+        return DATA.strategies[DATA.default_mode] || Object.values(DATA.strategies)[0];
+      }
+      return DATA.strategies[state.mode];
+    }
+
+    function renderHeader() {
+      document.getElementById("dataSourceBadge").textContent = DATA.data_source || "Alpaca Equities";
+      document.getElementById("metaSubtitle").textContent =
+        `${DATA.start_date} to ${DATA.end_date} · ${DATA.symbols.length} symbols (${DATA.symbols.join(", ")}) · Initial Capital ${fmtMoney(DATA.initial_capital)}`;
+      document.getElementById("modeSelect").value = state.mode;
+      document.getElementById("benchmarkLabel").textContent = `${DATA.benchmark.symbol} Buy & Hold`;
+    }
+
+    function renderTabs() {
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        const active = btn.dataset.tab === state.tab;
+        btn.classList.toggle("border-[var(--primary)]", active);
+        btn.classList.toggle("text-[var(--foreground)]", active);
+        btn.classList.toggle("border-transparent", !active);
+        btn.classList.toggle("text-[var(--muted-foreground)]", !active);
+      });
+      ["overview", "watchlist", "trades", "config"].forEach((t) => {
+        document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== state.tab);
+      });
+    }
+
+    function renderKPIs() {
+      const s = activeStrategy();
+      const labelSuffix = state.mode === "compare" ? ` (${MODE_META[s.mode].label})` : "";
+      const retColor = s.total_return_pct >= 0 ? "text-[var(--success)]" : "text-[var(--error)]";
+      const cards = [
+        {
+          title: `Final Equity${labelSuffix}`,
+          value: fmtMoney(s.final_equity),
+          sub: `${fmtPct(s.total_return_pct)} total return`,
+          subClass: retColor
+        },
+        {
+          title: "CAGR / Sharpe",
+          value: `${fmtPct(s.cagr_pct)}`,
+          sub: `Sharpe Ratio: ${s.sharpe_ratio.toFixed(2)}`,
+          subClass: "text-[var(--muted-foreground)]"
+        },
+        {
+          title: "Max Drawdown",
+          value: fmtPct(s.max_drawdown_pct, false),
+          sub: `${DATA.benchmark.symbol} Max DD: ${fmtPct(DATA.benchmark.max_drawdown_pct, false)}`,
+          subClass: "text-[var(--muted-foreground)]"
+        },
+        {
+          title: "Trades & Win Rate",
+          value: `${s.total_trades} trades`,
+          sub: `${s.win_rate_pct.toFixed(1)}% win · avg ${fmtPct(s.avg_trade_return_pct)}`,
+          subClass: "text-[var(--muted-foreground)]"
+        }
+      ];
+
+      document.getElementById("kpiGrid").innerHTML = cards
+        .map(
+          (c) => `
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-1 min-w-0">
+            <div class="text-xs text-[var(--muted-foreground)] truncate">${c.title}</div>
+            <div class="text-lg sm:text-xl font-semibold tabular-nums text-[var(--foreground)] truncate">${c.value}</div>
+            <div class="text-xs tabular-nums ${c.subClass} truncate">${c.sub}</div>
+          </div>`
+        )
+        .join("");
+    }
+
+    function renderComparisonTable() {
+      const rows = Object.keys(MODE_META).map((modeKey) => {
+        const r = DATA.strategies[modeKey];
+        const isSelected = state.mode === modeKey;
+        const retCls = r.total_return_pct >= 0 ? "text-[var(--success)]" : "text-[var(--error)]";
+        return `
+          <tr data-mode="${modeKey}" class="cursor-pointer transition-colors hover:bg-[var(--background)] ${isSelected ? "bg-[var(--background)] font-medium" : ""}">
+            <td class="py-2.5 pr-3 whitespace-nowrap">
+              <span class="inline-block w-2.5 h-2.5 rounded-full mr-2 align-middle" style="background: var(${MODE_META[modeKey].colorVar})"></span>
+              ${MODE_META[modeKey].label}
+            </td>
+            <td class="py-2.5 px-3 text-right">${fmtMoney(r.final_equity)}</td>
+            <td class="py-2.5 px-3 text-right ${retCls}">${fmtPct(r.total_return_pct)}</td>
+            <td class="py-2.5 px-3 text-right">${fmtPct(r.cagr_pct)}</td>
+            <td class="py-2.5 px-3 text-right">${r.sharpe_ratio.toFixed(2)}</td>
+            <td class="py-2.5 px-3 text-right text-[var(--error)]">${fmtPct(r.max_drawdown_pct, false)}</td>
+            <td class="py-2.5 px-3 text-right">${r.total_trades}</td>
+            <td class="py-2.5 pl-3 text-right">${r.win_rate_pct.toFixed(1)}%</td>
+          </tr>`;
+      });
+
+      const b = DATA.benchmark;
+      const bRetCls = b.total_return_pct >= 0 ? "text-[var(--success)]" : "text-[var(--error)]";
+      rows.push(`
+        <tr class="text-[var(--muted-foreground)]">
+          <td class="py-2.5 pr-3 whitespace-nowrap">
+            <span class="inline-block w-2.5 h-0.5 mr-2 align-middle bg-[var(--muted-foreground)]"></span>
+            ${b.symbol} Buy &amp; Hold (Benchmark)
+          </td>
+          <td class="py-2.5 px-3 text-right">${fmtMoney(b.final_equity)}</td>
+          <td class="py-2.5 px-3 text-right ${bRetCls}">${fmtPct(b.total_return_pct)}</td>
+          <td class="py-2.5 px-3 text-right">—</td>
+          <td class="py-2.5 px-3 text-right">—</td>
+          <td class="py-2.5 px-3 text-right">${fmtPct(b.max_drawdown_pct, false)}</td>
+          <td class="py-2.5 px-3 text-right">1</td>
+          <td class="py-2.5 pl-3 text-right">—</td>
+        </tr>`);
+
+      const tbody = document.getElementById("compareTableBody");
+      tbody.innerHTML = rows.join("");
+      tbody.querySelectorAll("tr[data-mode]").forEach((tr) => {
+        tr.addEventListener("click", () => {
+          state.mode = tr.dataset.mode;
+          updateAll();
+        });
+      });
+    }
+
+    function getChartSeries() {
+      const key = state.chartType === "equity" ? "equity_curve" : "drawdown_curve";
+      const list = [];
+      if (state.mode === "compare") {
+        Object.keys(MODE_META).forEach((m) => {
+          list.push({
+            id: m,
+            label: MODE_META[m].label,
+            color: cssVar(MODE_META[m].colorVar, "#3b82f6"),
+            dashed: false,
+            points: DATA.strategies[m][key]
+          });
+        });
+      } else {
+        list.push({
+          id: state.mode,
+          label: MODE_META[state.mode].label,
+          color: cssVar(MODE_META[state.mode].colorVar, "#3b82f6"),
+          dashed: false,
+          points: DATA.strategies[state.mode][key]
+        });
+      }
+      if (state.showBenchmark) {
+        list.push({
+          id: "benchmark",
+          label: `${DATA.benchmark.symbol} Buy & Hold`,
+          color: cssVar("--muted-foreground", "#888888"),
+          dashed: true,
+          points: DATA.benchmark[key]
+        });
+      }
+      return list;
+    }
+
+    function renderChartButtons() {
+      const eq = state.chartType === "equity";
+      const btnEq = document.getElementById("btnEquity");
+      const btnDd = document.getElementById("btnDrawdown");
+      btnEq.className = `px-2.5 py-1 rounded-md font-medium transition-colors ${eq ? "bg-[var(--primary)] text-[var(--primary-foreground)]" : "text-[var(--muted-foreground)]"}`;
+      btnDd.className = `px-2.5 py-1 rounded-md font-medium transition-colors ${!eq ? "bg-[var(--primary)] text-[var(--primary-foreground)]" : "text-[var(--muted-foreground)]"}`;
+      document.getElementById("chartTitle").textContent = eq ? "Portfolio Equity Curve ($)" : "Portfolio Drawdown (%)";
+    }
+
+    function drawChart() {
+      const canvas = document.getElementById("perfCanvas");
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+      const ctx = canvas.getContext("2d");
+      ctx.scale(dpr, dpr);
+
+      const W = rect.width;
+      const H = rect.height;
+      const pad = { top: 14, right: 16, bottom: 28, left: 68 };
+      const plotW = Math.max(10, W - pad.left - pad.right);
+      const plotH = Math.max(10, H - pad.top - pad.bottom);
+
+      const series = getChartSeries();
+      document.getElementById("chartLegend").innerHTML = series
+        .map(
+          (s) => `
+          <span class="inline-flex items-center gap-1.5 text-[var(--foreground)]">
+            <span class="inline-block w-3 h-0.5" style="background:${s.color}; ${s.dashed ? "border-top: 2px dashed " + s.color + "; background:transparent;" : ""}"></span>
+            ${s.label}
+          </span>`
+        )
+        .join("");
+
+      const allVals = series.flatMap((s) => s.points.map((p) => p.v));
+      if (allVals.length === 0) return;
+
+      let minV = Math.min(...allVals);
+      let maxV = Math.max(...allVals);
+      if (state.chartType === "drawdown") {
+        maxV = 0;
+        minV = Math.min(minV, -1);
+      } else if (maxV === minV) {
+        maxV += 1;
+        minV -= 1;
+      } else {
+        const margin = (maxV - minV) * 0.06;
+        minV -= margin;
+        maxV += margin;
+      }
+
+      const nPoints = series[0].points.length;
+      const xOf = (i) => pad.left + (i / Math.max(1, nPoints - 1)) * plotW;
+      const yOf = (v) => pad.top + ((maxV - v) / (maxV - minV)) * plotH;
+
+      const borderColor = cssVar("--border", "#333333");
+      const mutedColor = cssVar("--muted-foreground", "#888888");
+
+      ctx.clearRect(0, 0, W, H);
+      ctx.font = "12px ui-sans-serif, system-ui, sans-serif";
+
+      // Horizontal grid lines & Y labels
+      const ticks = 4;
+      ctx.strokeStyle = borderColor;
+      ctx.lineWidth = 1;
+      ctx.fillStyle = mutedColor;
+      ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
+      for (let t = 0; t <= ticks; t++) {
+        const frac = t / ticks;
+        const val = maxV - frac * (maxV - minV);
+        const y = pad.top + frac * plotH;
+        ctx.beginPath();
+        ctx.moveTo(pad.left, y);
+        ctx.lineTo(W - pad.right, y);
+        ctx.stroke();
+
+        const lbl =
+          state.chartType === "equity"
+            ? "$" + Math.round(val / 1000) + "k"
+            : val.toFixed(0) + "%";
+        ctx.fillText(lbl, pad.left - 8, y);
+      }
+
+      // X axis labels
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      const xTicks = Math.min(5, nPoints - 1);
+      for (let t = 0; t <= xTicks; t++) {
+        const idx = Math.round((t / Math.max(1, xTicks)) * (nPoints - 1));
+        const x = xOf(idx);
+        const dStr = series[0].points[idx].d.slice(0, 7);
+        ctx.fillText(dStr, x, H - pad.bottom + 8);
+      }
+
+      // Draw series lines
+      series.forEach((s) => {
+        ctx.save();
+        ctx.strokeStyle = s.color;
+        ctx.lineWidth = s.dashed ? 1.5 : 2;
+        if (s.dashed) ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        s.points.forEach((pt, idx) => {
+          const x = xOf(idx);
+          const y = yOf(pt.v);
+          if (idx === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      // Hover crosshair & tooltip
+      const tooltip = document.getElementById("chartTooltip");
+      if (state.hoverIdx !== null && state.hoverIdx >= 0 && state.hoverIdx < nPoints) {
+        const idx = state.hoverIdx;
+        const hx = xOf(idx);
+        ctx.save();
+        ctx.strokeStyle = mutedColor;
+        ctx.lineWidth = 1;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(hx, pad.top);
+        ctx.lineTo(hx, H - pad.bottom);
+        ctx.stroke();
+        ctx.restore();
+
+        series.forEach((s) => {
+          const pt = s.points[Math.min(idx, s.points.length - 1)];
+          ctx.beginPath();
+          ctx.arc(hx, yOf(pt.v), 4, 0, Math.PI * 2);
+          ctx.fillStyle = s.color;
+          ctx.fill();
+        });
+
+        const dateLabel = series[0].points[idx].d;
+        const rowsHtml = series
+          .map((s) => {
+            const pt = s.points[Math.min(idx, s.points.length - 1)];
+            const valText = state.chartType === "equity" ? fmtMoney(pt.v) : fmtPct(pt.v, false);
+            return `<div class="flex items-center justify-between gap-4 tabular-nums">
+              <span class="inline-flex items-center gap-1.5 text-[var(--muted-foreground)]">
+                <span class="w-2 h-2 rounded-full" style="background:${s.color}"></span>${s.label}
+              </span>
+              <span class="font-medium text-[var(--foreground)]">${valText}</span>
+            </div>`;
+          })
+          .join("");
+
+        tooltip.innerHTML = `<div class="font-medium text-[var(--foreground)] pb-0.5 border-b border-[var(--border)]">${dateLabel}</div>${rowsHtml}`;
+        tooltip.classList.remove("hidden");
+        const tipW = tooltip.offsetWidth || 180;
+        const leftPos = hx + 12 + tipW > W ? Math.max(8, hx - tipW - 12) : hx + 12;
+        tooltip.style.left = `${leftPos}px`;
+        tooltip.style.top = "10px";
+      } else {
+        tooltip.classList.add("hidden");
+      }
+    }
+
+    function renderWatchlist() {
+      const modeKey = state.mode === "compare" ? DATA.default_mode : state.mode;
+      document.getElementById("watchlistSubtitle").textContent =
+        `Latest daily close snapshot · Showing signals for ${MODE_META[modeKey].label}`;
+
+      document.getElementById("watchlistBody").innerHTML = DATA.watchlist
+        .map((w) => {
+          const sig = w.signals[modeKey] || { action: "HOLD", reason: "" };
+          const chgCls = w.change_pct >= 0 ? "text-[var(--success)]" : "text-[var(--error)]";
+          const rsiVal = w.rsi === null ? 50 : w.rsi;
+          const rsiColor =
+            rsiVal <= DATA.params.rsi_oversold
+              ? "var(--success)"
+              : rsiVal >= DATA.params.rsi_overbought
+                ? "var(--error)"
+                : "var(--primary)";
+          const trendBadge = w.uptrend
+            ? `<span class="px-2 py-0.5 rounded-full bg-[var(--background)] border border-[var(--border)] text-[var(--success)]">Uptrend</span>`
+            : `<span class="px-2 py-0.5 rounded-full bg-[var(--background)] border border-[var(--border)] text-[var(--error)]">Below SMA</span>`;
+          const sigColor =
+            sig.action === "BUY"
+              ? "text-[var(--success)] font-semibold"
+              : sig.action === "SELL"
+                ? "text-[var(--error)] font-semibold"
+                : "text-[var(--muted-foreground)]";
+
+          return `
+            <tr>
+              <td class="py-2.5 pr-3 font-semibold text-[var(--foreground)]">${w.symbol}</td>
+              <td class="py-2.5 px-3 text-right">${fmtMoney(w.price)}</td>
+              <td class="py-2.5 px-3 text-right ${chgCls}">${fmtPct(w.change_pct)}</td>
+              <td class="py-2.5 px-3">
+                <div class="flex items-center gap-2">
+                  <span class="w-9 text-right font-medium">${w.rsi !== null ? w.rsi.toFixed(1) : "—"}</span>
+                  <div class="flex-1 h-2 rounded-full bg-[var(--background)] border border-[var(--border)] overflow-hidden">
+                    <div class="h-full rounded-full" style="width:${Math.min(100, Math.max(0, rsiVal))}%; background:${rsiColor}"></div>
+                  </div>
+                </div>
+              </td>
+              <td class="py-2.5 px-3 whitespace-nowrap">${trendBadge} <span class="text-[var(--muted-foreground)] ml-1">${w.trend_sma ? fmtMoney(w.trend_sma) : "—"}</span></td>
+              <td class="py-2.5 pl-3">
+                <span class="${sigColor}">${sig.action}</span>
+                <span class="text-[var(--muted-foreground)] ml-1.5">${sig.reason}</span>
+              </td>
+            </tr>`;
+        })
+        .join("");
+    }
+
+    function renderTrades() {
+      const s = activeStrategy();
+      const symSelect = document.getElementById("tradeSymbolFilter");
+      if (symSelect.options.length <= 1) {
+        DATA.symbols.forEach((sym) => {
+          const opt = document.createElement("option");
+          opt.value = sym;
+          opt.textContent = sym;
+          symSelect.appendChild(opt);
+        });
+      }
+
+      const filtered = s.trades.filter((t) => {
+        if (state.tradeSymbol !== "ALL" && t.symbol !== state.tradeSymbol) return false;
+        if (state.tradeOutcome === "WIN" && t.pnl <= 0) return false;
+        if (state.tradeOutcome === "LOSS" && t.pnl > 0) return false;
+        return true;
+      });
+
+      document.getElementById("tradesHeading").textContent = `Completed Trades — ${MODE_META[s.mode].label}`;
+      const netPnl = filtered.reduce((acc, t) => acc + t.pnl, 0);
+      document.getElementById("tradesSummary").textContent =
+        `Showing ${filtered.length} of ${s.trades.length} closed trades · Net P/L: ${netPnl >= 0 ? "+" : ""}${fmtMoney(netPnl)}`;
+
+      const tbody = document.getElementById("tradesBody");
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="9" class="py-6 text-center text-[var(--muted-foreground)]">No trades match the selected filters.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered
+        .slice()
+        .reverse()
+        .map((t) => {
+          const cls = t.pnl >= 0 ? "text-[var(--success)]" : "text-[var(--error)]";
+          return `
+            <tr>
+              <td class="py-2 pr-3 font-semibold text-[var(--foreground)]">${t.symbol}</td>
+              <td class="py-2 px-3 whitespace-nowrap">${t.entry_date}</td>
+              <td class="py-2 px-3 whitespace-nowrap">${t.exit_date}</td>
+              <td class="py-2 px-3 text-right">${t.qty}</td>
+              <td class="py-2 px-3 text-right">${fmtMoney(t.entry_price)}</td>
+              <td class="py-2 px-3 text-right">${fmtMoney(t.exit_price)}</td>
+              <td class="py-2 px-3 text-right font-medium ${cls}">${t.pnl >= 0 ? "+" : ""}${fmtMoney(t.pnl)}</td>
+              <td class="py-2 px-3 text-right ${cls}">${fmtPct(t.return_pct)}</td>
+              <td class="py-2 pl-3 text-[var(--muted-foreground)]">${t.exit_reason}</td>
+            </tr>`;
+        })
+        .join("");
+    }
+
+    function renderRules() {
+      const p = DATA.params;
+      document.getElementById("rulesPullback").innerHTML = `
+        <li><b>Buy:</b> Close &gt; ${p.trend_sma_period}-day SMA and RSI(${p.rsi_period}) &le; ${p.rsi_oversold}</li>
+        <li><b>Sell:</b> RSI(${p.rsi_period}) &ge; ${p.rsi_overbought}, or Close &lt; ${p.trend_sma_period}-day SMA</li>`;
+      document.getElementById("rulesMomentum").innerHTML = `
+        <li><b>Buy:</b> Close &gt; ${p.trend_sma_period}-day SMA and RSI(${p.rsi_period}) crosses above ${p.rsi_momentum_entry}</li>
+        <li><b>Sell:</b> RSI(${p.rsi_period}) &le; ${p.rsi_momentum_exit}</li>`;
+      document.getElementById("rulesMeanRev").innerHTML = `
+        <li><b>Buy:</b> RSI(${p.rsi_period}) &le; ${p.rsi_oversold}</li>
+        <li><b>Sell:</b> RSI(${p.rsi_period}) &ge; ${p.rsi_overbought}</li>`;
+
+      const riskItems = [
+        { k: "Position Size", v: `${(p.position_size_pct * 100).toFixed(0)}% of equity` },
+        { k: "Max Open Positions", v: `${p.max_open_positions} concurrent` },
+        { k: "Hard Stop-Loss", v: p.stop_loss_pct > 0 ? `-${(p.stop_loss_pct * 100).toFixed(1)}%` : "Disabled" },
+        { k: "Trailing Stop", v: p.trailing_stop_pct > 0 ? `-${(p.trailing_stop_pct * 100).toFixed(1)}% from peak` : "Disabled" }
+      ];
+      document.getElementById("riskGrid").innerHTML = riskItems
+        .map(
+          (r) => `
+          <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-3">
+            <div class="text-xs text-[var(--muted-foreground)]">${r.k}</div>
+            <div class="text-sm font-semibold text-[var(--foreground)] mt-0.5">${r.v}</div>
+          </div>`
+        )
+        .join("");
+    }
+
+    function updateAll() {
+      renderHeader();
+      renderTabs();
+      renderKPIs();
+      renderComparisonTable();
+      renderChartButtons();
+      drawChart();
+      renderWatchlist();
+      renderTrades();
+      renderRules();
+    }
+
+    // Wire interactions
+    document.getElementById("modeSelect").addEventListener("change", (e) => {
+      state.mode = e.target.value;
+      updateAll();
+    });
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.tab = btn.dataset.tab;
+        renderTabs();
+        if (state.tab === "overview") drawChart();
+      });
+    });
+    document.getElementById("btnEquity").addEventListener("click", () => {
+      state.chartType = "equity";
+      renderChartButtons();
+      drawChart();
+    });
+    document.getElementById("btnDrawdown").addEventListener("click", () => {
+      state.chartType = "drawdown";
+      renderChartButtons();
+      drawChart();
+    });
+    document.getElementById("toggleBenchmark").addEventListener("change", (e) => {
+      state.showBenchmark = e.target.checked;
+      drawChart();
+    });
+    document.getElementById("tradeSymbolFilter").addEventListener("change", (e) => {
+      state.tradeSymbol = e.target.value;
+      renderTrades();
+    });
+    document.getElementById("tradeOutcomeFilter").addEventListener("change", (e) => {
+      state.tradeOutcome = e.target.value;
+      renderTrades();
+    });
+
+    const canvasEl = document.getElementById("perfCanvas");
+    const updateHover = (clientX) => {
+      const rect = canvasEl.getBoundingClientRect();
+      const padLeft = 68, padRight = 16;
+      const plotW = Math.max(10, rect.width - padLeft - padRight);
+      const frac = Math.min(1, Math.max(0, (clientX - rect.left - padLeft) / plotW));
+      const n = getChartSeries()[0].points.length;
+      state.hoverIdx = Math.round(frac * (n - 1));
+      drawChart();
+    };
+    canvasEl.addEventListener("mousemove", (e) => updateHover(e.clientX));
+    canvasEl.addEventListener("touchmove", (e) => {
+      if (e.touches[0]) updateHover(e.touches[0].clientX);
+    }, { passive: true });
+    canvasEl.addEventListener("mouseleave", () => {
+      state.hoverIdx = null;
+      drawChart();
+    });
+
+    window.addEventListener("resize", drawChart);
+    window.addEventListener("themechange", drawChart);
+
+    updateAll();
+  </script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+[Unit]
+Description=Daily RSI Trading Bot (Persistent Market-Hours Daemon)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/antigravity/rsi-trading-bot
+ExecStart=/home/antigravity/rsi-trading-bot/.venv/bin/python main.py run
+Restart=always
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target

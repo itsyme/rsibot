@@ -1,0 +1,130 @@
+name: Daily RSI Trading Bot
+
+on:
+  schedule:
+    # Runs Mon-Fri near US market close (15:45 ET) across both EDT (19:45 UTC) and EST (20:45 UTC).
+    # The job guards against DST overlap, weekends/holidays (--only-if-open), and duplicate same-day runs.
+    - cron: "45 19 * * 1-5"
+    - cron: "45 20 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry run only (evaluate signals without placing orders or committing state)"
+        type: boolean
+        default: false
+      force_run:
+        description: "Run even if US market is currently closed (useful for testing)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-rsi-bot
+  cancel-in-progress: false
+
+jobs:
+  trade:
+    runs-on: ubuntu-latest
+    env:
+      ALPACA_API_KEY: ${{ secrets.ALPACA_API_KEY }}
+      ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+      ALPACA_PAPER: ${{ vars.ALPACA_PAPER || 'true' }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Check US market trading window & duplicate-run guard
+        id: guard
+        run: |
+          python - << 'EOF'
+          import json, os
+          from datetime import datetime
+          from pathlib import Path
+          from zoneinfo import ZoneInfo
+
+          event = os.environ.get("GITHUB_EVENT_NAME", "")
+          force = os.environ.get("INPUT_FORCE_RUN", "false").lower() == "true"
+          now_et = datetime.now(ZoneInfo("America/New_York"))
+          today_str = now_et.date().isoformat()
+
+          should_run = True
+          reason = "Ready to execute"
+
+          if event == "schedule":
+              # Only execute in the afternoon window (15:00-16:00 ET) so EDT/EST dual cron never fires early
+              if not (now_et.weekday() < 5 and (now_et.hour == 15)):
+                  should_run = False
+                  reason = f"Outside 15:00-16:00 ET window (current ET: {now_et.strftime('%Y-%m-%d %H:%M %Z')})"
+              else:
+                  state_file = Path("logs/portfolio_state.json")
+                  if state_file.exists():
+                      last_run = json.loads(state_file.read_text()).get("last_run_date")
+                      if last_run == today_str:
+                          should_run = False
+                          reason = f"Already ran today ({today_str})"
+          elif not force:
+              reason = f"Manual dispatch at {now_et.strftime('%Y-%m-%d %H:%M %Z')}"
+
+          print(f"Guard decision: should_run={should_run} ({reason})")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as fh:
+              fh.write(f"should_run={'true' if should_run else 'false'}\n")
+          EOF
+        env:
+          INPUT_FORCE_RUN: ${{ inputs.force_run }}
+
+      - name: Run daily RSI bot cycle
+        if: steps.guard.outputs.should_run == 'true'
+        run: |
+          BROKER="local"
+          if [ -n "$ALPACA_API_KEY" ] && [ -n "$ALPACA_SECRET_KEY" ]; then
+            BROKER="alpaca"
+          fi
+          echo "Using broker: $BROKER"
+
+          FLAGS=""
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            FLAGS="$FLAGS --dry-run"
+          fi
+          if [ "${{ inputs.force_run }}" != "true" ]; then
+            FLAGS="$FLAGS --only-if-open"
+          fi
+
+          python main.py --broker "$BROKER" once $FLAGS
+
+      - name: Commit persistent holdings, daily equity, and live dashboard
+        if: steps.guard.outputs.should_run == 'true' && inputs.dry_run != true
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add -f logs/portfolio_state.json logs/equity_history.csv logs/trades.csv logs/paper_broker.json reports/live_dashboard.html 2>/dev/null || true
+          if git diff --cached --quiet; then
+            echo "No portfolio state changes to commit."
+            exit 0
+          fi
+
+          TODAY_ET=$(TZ="America/New_York" date +%Y-%m-%d)
+          git commit -m "chore: daily RSI bot update (${TODAY_ET})"
+          git push
+
+      - name: Upload live dashboard artifact
+        if: steps.guard.outputs.should_run == 'true' && hashFiles('reports/live_dashboard.html') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-dashboard
+          path: reports/live_dashboard.html
+          retention-days: 30

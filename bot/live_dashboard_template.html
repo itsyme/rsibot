@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Daily RSI Bot — Live Portfolio &amp; Daily Tracker</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div class="max-w-6xl mx-auto px-3 sm:px-6 py-5 space-y-5 min-w-0">
+
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-4 border-b border-[var(--border)]">
+      <div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="text-lg sm:text-xl font-semibold text-[var(--foreground)]">Daily RSI Bot — Live Performance Tracker</h1>
+          <span id="modeBadge" class="text-xs px-2 py-0.5 rounded-full border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] font-medium"></span>
+        </div>
+        <p id="subInfo" class="text-xs text-[var(--muted-foreground)] mt-1"></p>
+      </div>
+    </header>
+
+    <div id="kpiGrid" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+
+    <!-- Equity Curve -->
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-semibold text-[var(--foreground)]">Cumulative Equity Over Time</h2>
+        <span class="text-xs text-[var(--muted-foreground)]">Updated automatically each trading day</span>
+      </div>
+      <div class="relative w-full h-64 sm:h-72">
+        <canvas id="eqCanvas" class="w-full h-full block"></canvas>
+      </div>
+    </div>
+
+    <!-- Current Persistent Holdings -->
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-semibold text-[var(--foreground)]">Current Persistent Holdings</h2>
+        <span id="holdingsCount" class="text-xs text-[var(--muted-foreground)]"></span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+              <th class="py-2 pr-3 font-medium">Symbol</th>
+              <th class="py-2 px-3 font-medium">Entry Date</th>
+              <th class="py-2 px-3 font-medium text-right">Qty</th>
+              <th class="py-2 px-3 font-medium text-right">Avg Entry</th>
+              <th class="py-2 px-3 font-medium text-right">Last Price</th>
+              <th class="py-2 px-3 font-medium text-right">Peak Price</th>
+              <th class="py-2 pl-3 font-medium text-right">Unrealized P/L</th>
+            </tr>
+          </thead>
+          <tbody id="holdingsBody" class="divide-y divide-[var(--border)] tabular-nums"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Daily History -->
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+      <h2 class="text-sm font-semibold text-[var(--foreground)]">Daily Performance Log</h2>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+              <th class="py-2 pr-3 font-medium">Date</th>
+              <th class="py-2 px-3 font-medium text-right">Equity</th>
+              <th class="py-2 px-3 font-medium text-right">Cash</th>
+              <th class="py-2 px-3 font-medium text-right">Invested</th>
+              <th class="py-2 px-3 font-medium text-right">Daily P/L</th>
+              <th class="py-2 px-3 font-medium text-right">Cum Return</th>
+              <th class="py-2 px-3 font-medium text-right">Drawdown</th>
+              <th class="py-2 pl-3 font-medium">Holdings</th>
+            </tr>
+          </thead>
+          <tbody id="dailyBody" class="divide-y divide-[var(--border)] tabular-nums"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Recent Orders -->
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+      <h2 class="text-sm font-semibold text-[var(--foreground)]">Executed Orders</h2>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+              <th class="py-2 pr-3 font-medium">Timestamp (UTC)</th>
+              <th class="py-2 px-3 font-medium">Side</th>
+              <th class="py-2 px-3 font-medium">Symbol</th>
+              <th class="py-2 px-3 font-medium text-right">Qty</th>
+              <th class="py-2 px-3 font-medium text-right">Price</th>
+              <th class="py-2 px-3 font-medium text-right">RSI</th>
+              <th class="py-2 pl-3 font-medium">Reason</th>
+            </tr>
+          </thead>
+          <tbody id="ordersBody" class="divide-y divide-[var(--border)] tabular-nums"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const LIVE = __LIVE_DATA__;
+    const fmtMoney = (v) => "$" + Number(v || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const fmtPct = (v) => `${Number(v) > 0 ? "+" : ""}${Number(v || 0).toFixed(2)}%`;
+    const cssVar = (name, fb) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fb;
+
+    document.getElementById("modeBadge").textContent = `Strategy: ${LIVE.strategy_mode}`;
+    document.getElementById("subInfo").textContent = `Last trading run: ${LIVE.last_run_date} · Report updated ${LIVE.generated_at}`;
+
+    const rows = LIVE.equity_history || [];
+    const latest = rows.length ? rows[rows.length - 1] : null;
+    const eq = latest ? Number(latest.equity) : Number(LIVE.initial_equity);
+    const cumRet = latest ? Number(latest.cum_return_pct) : 0;
+    const dailyPl = latest ? Number(latest.daily_pl) : 0;
+    const dd = latest ? Number(latest.drawdown_pct) : 0;
+
+    document.getElementById("kpiGrid").innerHTML = [
+      { t: "Current Equity", v: fmtMoney(eq), s: `Start: ${fmtMoney(LIVE.initial_equity)}`, c: "text-[var(--muted-foreground)]" },
+      { t: "Cumulative Return", v: fmtPct(cumRet), s: `Peak: ${fmtMoney(LIVE.peak_equity)}`, c: cumRet >= 0 ? "text-[var(--success)]" : "text-[var(--error)]" },
+      { t: "Latest Daily P/L", v: `${dailyPl >= 0 ? "+" : ""}${fmtMoney(dailyPl)}`, s: latest ? latest.date : "No runs yet", c: dailyPl >= 0 ? "text-[var(--success)]" : "text-[var(--error)]" },
+      { t: "Open Holdings / DD", v: `${(LIVE.holdings || []).length} open`, s: `Drawdown: ${dd.toFixed(2)}%`, c: "text-[var(--muted-foreground)]" }
+    ].map((k) => `
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-1">
+        <div class="text-xs text-[var(--muted-foreground)]">${k.t}</div>
+        <div class="text-lg font-semibold tabular-nums">${k.v}</div>
+        <div class="text-xs tabular-nums ${k.c}">${k.s}</div>
+      </div>`).join("");
+
+    document.getElementById("holdingsCount").textContent = `${(LIVE.holdings || []).length} active position(s)`;
+    document.getElementById("holdingsBody").innerHTML = (LIVE.holdings || []).length
+      ? LIVE.holdings.map((h) => {
+          const pl = Number(h.unrealized_pl || 0);
+          return `<tr>
+            <td class="py-2 pr-3 font-semibold">${h.symbol}</td>
+            <td class="py-2 px-3">${h.entry_date}</td>
+            <td class="py-2 px-3 text-right">${h.qty}</td>
+            <td class="py-2 px-3 text-right">${fmtMoney(h.avg_entry_price)}</td>
+            <td class="py-2 px-3 text-right">${fmtMoney(h.last_price)}</td>
+            <td class="py-2 px-3 text-right">${fmtMoney(h.peak_price)}</td>
+            <td class="py-2 pl-3 text-right font-medium ${pl >= 0 ? "text-[var(--success)]" : "text-[var(--error)]"}">${pl >= 0 ? "+" : ""}${fmtMoney(pl)}</td>
+          </tr>`;
+        }).join("")
+      : `<tr><td colspan="7" class="py-5 text-center text-[var(--muted-foreground)]">No open holdings yet.</td></tr>`;
+
+    document.getElementById("dailyBody").innerHTML = rows.length
+      ? rows.slice().reverse().map((r) => {
+          const dpl = Number(r.daily_pl);
+          const cr = Number(r.cum_return_pct);
+          return `<tr>
+            <td class="py-2 pr-3 font-medium">${r.date}</td>
+            <td class="py-2 px-3 text-right">${fmtMoney(r.equity)}</td>
+            <td class="py-2 px-3 text-right">${fmtMoney(r.cash)}</td>
+            <td class="py-2 px-3 text-right">${fmtMoney(r.invested)}</td>
+            <td class="py-2 px-3 text-right ${dpl >= 0 ? "text-[var(--success)]" : "text-[var(--error)]"}">${dpl >= 0 ? "+" : ""}${fmtMoney(dpl)}</td>
+            <td class="py-2 px-3 text-right ${cr >= 0 ? "text-[var(--success)]" : "text-[var(--error)]"}">${fmtPct(cr)}</td>
+            <td class="py-2 px-3 text-right text-[var(--error)]">${Number(r.drawdown_pct).toFixed(2)}%</td>
+            <td class="py-2 pl-3 text-[var(--muted-foreground)]">${r.holdings || "—"}</td>
+          </tr>`;
+        }).join("")
+      : `<tr><td colspan="8" class="py-5 text-center text-[var(--muted-foreground)]">No daily snapshots recorded yet.</td></tr>`;
+
+    const orders = LIVE.trades || [];
+    document.getElementById("ordersBody").innerHTML = orders.length
+      ? orders.slice().reverse().map((o) => `<tr>
+          <td class="py-2 pr-3 whitespace-nowrap text-[var(--muted-foreground)]">${(o.timestamp_utc || "").slice(0, 19).replace("T", " ")}</td>
+          <td class="py-2 px-3 font-semibold ${o.side === "BUY" ? "text-[var(--success)]" : "text-[var(--error)]"}">${o.side}</td>
+          <td class="py-2 px-3 font-semibold">${o.symbol}</td>
+          <td class="py-2 px-3 text-right">${o.qty}</td>
+          <td class="py-2 px-3 text-right">${fmtMoney(o.price)}</td>
+          <td class="py-2 px-3 text-right">${o.rsi || "—"}</td>
+          <td class="py-2 pl-3 text-[var(--muted-foreground)]">${o.reason || ""}</td>
+        </tr>`).join("")
+      : `<tr><td colspan="7" class="py-5 text-center text-[var(--muted-foreground)]">No orders executed yet.</td></tr>`;
+
+    function drawEq() {
+      const canvas = document.getElementById("eqCanvas");
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+      const ctx = canvas.getContext("2d");
+      ctx.scale(dpr, dpr);
+      const W = rect.width, H = rect.height;
+      const pad = { top: 14, right: 16, bottom: 26, left: 68 };
+      const plotW = Math.max(10, W - pad.left - pad.right);
+      const plotH = Math.max(10, H - pad.top - pad.bottom);
+      ctx.clearRect(0, 0, W, H);
+      ctx.font = "12px ui-sans-serif, system-ui, sans-serif";
+
+      if (!rows.length) {
+        ctx.fillStyle = cssVar("--muted-foreground", "#888");
+        ctx.textAlign = "center";
+        ctx.fillText("Run daily cycles to populate your equity curve", W / 2, H / 2);
+        return;
+      }
+
+      const vals = rows.map((r) => Number(r.equity));
+      let minV = Math.min(...vals), maxV = Math.max(...vals);
+      const m = (maxV - minV) * 0.1 || 500;
+      minV -= m; maxV += m;
+      const xOf = (i) => pad.left + (i / Math.max(1, rows.length - 1)) * plotW;
+      const yOf = (v) => pad.top + ((maxV - v) / (maxV - minV)) * plotH;
+
+      ctx.strokeStyle = cssVar("--border", "#333");
+      ctx.fillStyle = cssVar("--muted-foreground", "#888");
+      ctx.textAlign = "right"; ctx.textBaseline = "middle";
+      for (let t = 0; t <= 4; t++) {
+        const frac = t / 4, val = maxV - frac * (maxV - minV), y = pad.top + frac * plotH;
+        ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(W - pad.right, y); ctx.stroke();
+        ctx.fillText(`$${Math.round(val / 1000)}k`, pad.left - 8, y);
+      }
+
+      ctx.strokeStyle = cssVar("--chart-1", "#3b82f6");
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      vals.forEach((v, i) => (i === 0 ? ctx.moveTo(xOf(i), yOf(v)) : ctx.lineTo(xOf(i), yOf(v))));
+      ctx.stroke();
+
+      vals.forEach((v, i) => {
+        ctx.beginPath();
+        ctx.arc(xOf(i), yOf(v), 3, 0, Math.PI * 2);
+        ctx.fillStyle = cssVar("--chart-1", "#3b82f6");
+        ctx.fill();
+      });
+    }
+    window.addEventListener("resize", drawEq);
+    window.addEventListener("themechange", drawEq);
+    drawEq();
+  </script>
+</body>
+</html>

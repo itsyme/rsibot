@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+
+# Local secrets (NEVER commit .env)
+.env
+
+# Temp files & local cron logs
+*.tmp
+logs/cron.log
+
+# Ad-hoc backtest reports (keep reports/live_dashboard.html tracked)
+reports/dashboard.html

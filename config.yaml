@@ -1,0 +1,62 @@
+# Daily RSI Trading Bot Configuration
+
+# Execution mode: "paper" (default, safe) or "live" (requires --live CLI flag too)
+mode: paper
+
+# Universe of broad US market index ETFs
+symbols:
+  - SPY  # S&P 500 (Large Cap)
+  - QQQ  # Nasdaq-100 (Large Cap Growth)
+  - DIA  # Dow Jones Industrial Average (Blue Chip)
+  - MDY  # S&P 400 (Mid Cap)
+  - IWM  # Russell 2000 (Small Cap)
+
+strategy:
+  # Strategy mode:
+  #   - "momentum_pullback": Buy oversold dips (low RSI) ONLY in uptrending indexes (price > 200 SMA), sell on high RSI.
+  #                          Combines "buy low, sell high" with long-term momentum.
+  #   - "momentum":          Classic momentum breakout — buy strength when RSI crosses above rsi_momentum_entry (e.g. 55) in an uptrend,
+  #                          exit when RSI drops below rsi_momentum_exit (e.g. 45).
+  #   - "mean_reversion":    Pure buy-low / sell-high — buy when RSI <= rsi_oversold (e.g. 30), sell when RSI >= rsi_overbought (e.g. 70).
+  mode: momentum_pullback
+
+  # Wilder's RSI lookback period (daily bars)
+  rsi_period: 14
+
+  # Thresholds for momentum_pullback & mean_reversion (buy low, sell high)
+  rsi_oversold: 30.0
+  rsi_overbought: 70.0
+
+  # Thresholds for pure momentum mode (buy strength, sell weakness)
+  rsi_momentum_entry: 55.0
+  rsi_momentum_exit: 45.0
+
+  # Trend filter: require Close > SMA(trend_sma_period) before buying (used by momentum & momentum_pullback)
+  use_trend_filter: true
+  trend_sma_period: 200
+
+risk:
+  # Fraction of total account equity allocated per new position (0.20 = 20% across 5 index ETFs)
+  position_size_pct: 0.20
+  # Maximum number of concurrent open positions
+  max_open_positions: 5
+  # Hard stop-loss below entry price (e.g. 0.05 = 5% stop-loss; set 0 to disable)
+  stop_loss_pct: 0.05
+  # Optional take-profit above entry price (e.g. 0.15 = 15%; set 0 to disable and rely on RSI exit)
+  take_profit_pct: 0.0
+  # Trailing stop-loss from highest close since entry (e.g. 0.08 = 8%; set 0 to disable)
+  trailing_stop_pct: 0.08
+  # Minimum dollar order value
+  min_order_notional: 50.0
+  # Allow fractional shares (supported by Alpaca for most US equities)
+  allow_fractional: false
+
+schedule:
+  # Run daily check N minutes before US market close (16:00 ET). Default: 15 minutes (15:45 ET).
+  minutes_before_close: 15
+  # Poll interval in seconds while waiting for the daily execution window
+  poll_interval_seconds: 60
+
+logging:
+  level: INFO
+  trade_log_csv: logs/trades.csv
