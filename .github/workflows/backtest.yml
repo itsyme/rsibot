@@ -1,4 +1,4 @@
-name: Backtest 4 Arms
+name: Backtest RSI Bot
 
 on:
   workflow_dispatch:

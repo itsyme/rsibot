@@ -27,8 +27,10 @@ strategy:
   rsi_period: 14
 
   # Thresholds for momentum_pullback & mean_reversion (buy low, sell high)
-  rsi_oversold: 30.0
+  rsi_oversold: 40.0
   rsi_overbought: 70.0
+  ceiling_exit_mode: trail_on_ceiling
+  ceiling_stop_pct: 0.07
 
   # Thresholds for pure momentum mode (buy strength, sell weakness)
   rsi_momentum_entry: 55.0
@@ -39,7 +41,7 @@ strategy:
   trend_sma_period: 200
 
 risk:
-  # Fraction of total account equity allocated per new position (0.20 = 20% across 5 index ETFs)
+  # Fraction of total account equity allocated per new position (0.20 = 20% across up to 5 open ETFs)
   position_size_pct: 0.20
   # Maximum number of concurrent open positions
   max_open_positions: 5
@@ -64,31 +66,11 @@ logging:
   level: INFO
   trade_log_csv: logs/trades.csv
 
-# 4 parallel arms on Floor 40 / Ceil 70 (baseline + 5%, 6%, 7% trailing stop on ceiling; $10k each)
+# Active strategy arm (persisted in data/portfolio_state.json at $10k starting capital)
 arms:
-  - name: floor40_ceil70
-    label: "40 / 70 (Immediate)"
-    description: "Baseline: buy RSI <= 40, sell immediately at RSI >= 70"
-    rsi_oversold: 40.0
-    rsi_overbought: 70.0
-    ceiling_exit_mode: immediate
-  - name: floor40_ceil70_trail5
-    label: "40 / 70 (5% Trail)"
-    description: "Buy RSI <= 40, arm 5% trailing stop once RSI >= 70"
-    rsi_oversold: 40.0
-    rsi_overbought: 70.0
-    ceiling_exit_mode: trail_on_ceiling
-    ceiling_stop_pct: 0.05
-  - name: floor40_ceil70_trail6
-    label: "40 / 70 (6% Trail)"
-    description: "Buy RSI <= 40, arm 6% trailing stop once RSI >= 70"
-    rsi_oversold: 40.0
-    rsi_overbought: 70.0
-    ceiling_exit_mode: trail_on_ceiling
-    ceiling_stop_pct: 0.06
   - name: floor40_ceil70_trail7
     label: "40 / 70 (7% Trail)"
-    description: "Buy RSI <= 40, arm 7% trailing stop once RSI >= 70"
+    description: "Buy RSI <= 40 above 200-SMA, arm 7% trailing stop once RSI >= 70"
     rsi_oversold: 40.0
     rsi_overbought: 70.0
     ceiling_exit_mode: trail_on_ceiling
