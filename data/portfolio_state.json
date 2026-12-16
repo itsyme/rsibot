@@ -1,5 +1,5 @@
 {
-  "updated_at_utc": "2026-12-16T06:24:36.576235+00:00",
+  "updated_at_utc": "2026-12-16T08:31:15.364684+00:00",
   "last_run_date": null,
   "symbols": [
     "SPY",
@@ -15,9 +15,9 @@
   "arms": {
     "pos_4_recovery_tbill": {
       "name": "pos_4_recovery_tbill",
-      "label": "Max 4 Pos \u2014 Recovery + T-Bill",
-      "description": "40/70 (9% Trail, 3% SL), RSI recovery, idle cash swept into BIL",
-      "rsi_oversold": 40.0,
+      "label": "Floor 52 \u2014 Recovery + T-Bill",
+      "description": "52/70 (9% Trail, 3% SL), RSI recovery, idle cash swept into BIL",
+      "rsi_oversold": 52.0,
       "rsi_overbought": 70.0,
       "ceiling_exit_mode": "trail_on_ceiling",
       "ceiling_stop_pct": 0.09,
@@ -33,9 +33,9 @@
     },
     "pos_4_recovery_spy": {
       "name": "pos_4_recovery_spy",
-      "label": "Max 4 Pos \u2014 Recovery + SPY>200",
-      "description": "40/70 (9% Trail, 3% SL), RSI recovery, idle cash in SPY>200 else BIL",
-      "rsi_oversold": 40.0,
+      "label": "Floor 52 \u2014 Recovery + SPY>200",
+      "description": "52/70 (9% Trail, 3% SL), RSI recovery, idle cash in SPY>200 else BIL",
+      "rsi_oversold": 52.0,
       "rsi_overbought": 70.0,
       "ceiling_exit_mode": "trail_on_ceiling",
       "ceiling_stop_pct": 0.09,

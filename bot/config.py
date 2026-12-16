@@ -149,10 +149,10 @@ def default_arms() -> list[ArmConfig]:
     return [
         ArmConfig(
             "pos_4_recovery_tbill",
-            "Max 4 Pos — Recovery + T-Bill",
-            40.0,
+            "Floor 52 — Recovery + T-Bill",
+            52.0,
             70.0,
-            "40/70 (9% Trail, 3% SL), RSI recovery, idle cash swept into BIL",
+            "52/70 (9% Trail, 3% SL), RSI recovery, idle cash swept into BIL",
             ceiling_exit_mode="trail_on_ceiling",
             ceiling_stop_pct=0.09,
             max_open_positions=4,
@@ -162,10 +162,10 @@ def default_arms() -> list[ArmConfig]:
         ),
         ArmConfig(
             "pos_4_recovery_spy",
-            "Max 4 Pos — Recovery + SPY>200",
-            40.0,
+            "Floor 52 — Recovery + SPY>200",
+            52.0,
             70.0,
-            "40/70 (9% Trail, 3% SL), RSI recovery, idle cash in SPY>200 else BIL",
+            "52/70 (9% Trail, 3% SL), RSI recovery, idle cash in SPY>200 else BIL",
             ceiling_exit_mode="trail_on_ceiling",
             ceiling_stop_pct=0.09,
             max_open_positions=4,

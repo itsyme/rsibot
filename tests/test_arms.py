@@ -29,7 +29,10 @@ def test_config_loads_cash_sweep_arms():
     assert cfg.risk.position_size_pct == 0.25
     assert [a.name for a in cfg.arms] == ["pos_4_recovery_tbill", "pos_4_recovery_spy"]
     assert [a.idle_cash_mode for a in cfg.arms] == ["tbill", "spy_trend_tbill"]
-    assert all(a.require_rsi_recovery and a.max_open_positions == 4 and a.ceiling_stop_pct == 0.09 for a in cfg.arms)
+    assert all(
+        a.rsi_oversold == 52.0 and a.require_rsi_recovery and a.max_open_positions == 4 and a.ceiling_stop_pct == 0.09
+        for a in cfg.arms
+    )
 
 
 def test_trailing_stop_on_ceiling_and_persistence(tmp_path):
