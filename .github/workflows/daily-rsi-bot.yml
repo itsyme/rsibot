@@ -1,9 +1,9 @@
-name: Daily RSI Trading Bot
+name: Daily RSI Trading Bot (5 Arms)
 
 on:
   schedule:
     # Runs Mon-Fri near US market close (15:45 ET) across both EDT (19:45 UTC) and EST (20:45 UTC).
-    # The job guards against DST overlap, weekends/holidays (--only-if-open), and duplicate same-day runs.
+    # Guards against DST overlap, weekends/holidays (--only-if-open), and duplicate same-day runs.
     - cron: "45 19 * * 1-5"
     - cron: "45 20 * * 1-5"
   workflow_dispatch:
@@ -25,7 +25,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  trade:
+  trade-arms:
     runs-on: ubuntu-latest
     env:
       ALPACA_API_KEY: ${{ secrets.ALPACA_API_KEY }}
@@ -62,20 +62,20 @@ jobs:
           today_str = now_et.date().isoformat()
 
           should_run = True
-          reason = "Ready to execute"
+          reason = "Ready to execute all 5 arms"
 
           if event == "schedule":
-              # Only execute in the afternoon window (15:00-16:00 ET) so EDT/EST dual cron never fires early
-              if not (now_et.weekday() < 5 and (now_et.hour == 15)):
+              if not (now_et.weekday() < 5 and now_et.hour == 15):
                   should_run = False
                   reason = f"Outside 15:00-16:00 ET window (current ET: {now_et.strftime('%Y-%m-%d %H:%M %Z')})"
               else:
-                  state_file = Path("logs/portfolio_state.json")
-                  if state_file.exists():
+                  # Skip if arms already recorded today's snapshot
+                  for state_file in Path("logs/arms").glob("*/portfolio_state.json"):
                       last_run = json.loads(state_file.read_text()).get("last_run_date")
                       if last_run == today_str:
                           should_run = False
-                          reason = f"Already ran today ({today_str})"
+                          reason = f"Arms already ran today ({today_str})"
+                          break
           elif not force:
               reason = f"Manual dispatch at {now_et.strftime('%Y-%m-%d %H:%M %Z')}"
 
@@ -86,14 +86,14 @@ jobs:
         env:
           INPUT_FORCE_RUN: ${{ inputs.force_run }}
 
-      - name: Run daily RSI bot cycle
+      - name: Run all 5 aggressiveness arms
         if: steps.guard.outputs.should_run == 'true'
         run: |
           BROKER="local"
           if [ -n "$ALPACA_API_KEY" ] && [ -n "$ALPACA_SECRET_KEY" ]; then
             BROKER="alpaca"
           fi
-          echo "Using broker: $BROKER"
+          echo "Market data source: $BROKER"
 
           FLAGS=""
           if [ "${{ inputs.dry_run }}" = "true" ]; then
@@ -103,28 +103,28 @@ jobs:
             FLAGS="$FLAGS --only-if-open"
           fi
 
-          python main.py --broker "$BROKER" once $FLAGS
+          python main.py --broker "$BROKER" run-arms $FLAGS
 
-      - name: Commit persistent holdings, daily equity, and live dashboard
+      - name: Commit persistent 5-arm portfolios & live comparison dashboard
         if: steps.guard.outputs.should_run == 'true' && inputs.dry_run != true
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git add -f logs/portfolio_state.json logs/equity_history.csv logs/trades.csv logs/paper_broker.json reports/live_dashboard.html 2>/dev/null || true
+          git add -f logs/arms/ reports/live_dashboard.html 2>/dev/null || true
           if git diff --cached --quiet; then
             echo "No portfolio state changes to commit."
             exit 0
           fi
 
           TODAY_ET=$(TZ="America/New_York" date +%Y-%m-%d)
-          git commit -m "chore: daily RSI bot update (${TODAY_ET})"
+          git commit -m "chore: daily 5-arm RSI bot update (${TODAY_ET})"
           git push
 
-      - name: Upload live dashboard artifact
+      - name: Upload 5-arm live dashboard artifact
         if: steps.guard.outputs.should_run == 'true' && hashFiles('reports/live_dashboard.html') != ''
         uses: actions/upload-artifact@v4
         with:
-          name: live-dashboard
+          name: live-dashboard-5-arms
           path: reports/live_dashboard.html
           retention-days: 30

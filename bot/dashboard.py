@@ -205,3 +205,79 @@ def export_live_dashboard(
     out.write_text(html, encoding="utf-8")
     return out
 
+
+def export_arms_dashboard(
+    config: BotConfig,
+    arms_root: str | Path = "logs/arms",
+    output_path: str | Path = "reports/live_dashboard.html",
+) -> Path:
+    """Generate a unified interactive HTML dashboard comparing all configured aggressiveness arms."""
+    import csv
+
+    root = Path(arms_root)
+    arms_payload: list[dict] = []
+
+    for arm in config.arms:
+        arm_dir = root / arm.name
+        state_file = arm_dir / "portfolio_state.json"
+        equity_file = arm_dir / "equity_history.csv"
+        trades_file = arm_dir / "trades.csv"
+
+        state_data: dict = {}
+        if state_file.exists():
+            state_data = json.loads(state_file.read_text(encoding="utf-8"))
+
+        equity_rows: list[dict] = []
+        if equity_file.exists():
+            with equity_file.open("r", newline="", encoding="utf-8") as fh:
+                equity_rows = list(csv.DictReader(fh))
+
+        trade_rows: list[dict] = []
+        if trades_file.exists():
+            with trades_file.open("r", newline="", encoding="utf-8") as fh:
+                trade_rows = list(csv.DictReader(fh))
+
+        latest = equity_rows[-1] if equity_rows else None
+        initial_eq = float(state_data.get("initial_equity") or 100_000.0)
+        current_eq = float(latest["equity"]) if latest else initial_eq
+        cum_ret = float(latest["cum_return_pct"]) if latest else 0.0
+        daily_pl = float(latest["daily_pl"]) if latest else 0.0
+        max_dd = min((float(r["drawdown_pct"]) for r in equity_rows), default=0.0)
+
+        arms_payload.append(
+            {
+                "name": arm.name,
+                "label": arm.label,
+                "description": arm.description,
+                "rsi_oversold": arm.rsi_oversold,
+                "rsi_overbought": arm.rsi_overbought,
+                "mode": arm.mode or config.strategy.mode,
+                "initial_equity": initial_eq,
+                "current_equity": current_eq,
+                "cum_return_pct": cum_ret,
+                "daily_pl": daily_pl,
+                "max_drawdown_pct": max_dd,
+                "last_run_date": state_data.get("last_run_date") or "Never",
+                "holdings": list(state_data.get("holdings", {}).values()),
+                "equity_history": equity_rows,
+                "trades": trade_rows[-100:],
+            }
+        )
+
+    payload = {
+        "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
+        "symbols": config.symbols,
+        "strategy_mode": config.strategy.mode,
+        "arms": arms_payload,
+    }
+
+    template_path = Path(__file__).parent / "arms_dashboard_template.html"
+    html = template_path.read_text(encoding="utf-8").replace(
+        "__ARMS_DATA__", json.dumps(payload, separators=(",", ":"))
+    )
+    out = Path(output_path)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(html, encoding="utf-8")
+    return out
+
+

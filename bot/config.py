@@ -84,6 +84,34 @@ class LoggingConfig:
 
 
 @dataclass
+class ArmConfig:
+    name: str
+    label: str
+    rsi_oversold: float
+    rsi_overbought: float
+    description: str = ""
+    mode: StrategyMode | None = None
+
+    def validate(self) -> None:
+        if not self.name.strip():
+            raise ValueError("arm.name cannot be empty.")
+        if not (0 < self.rsi_oversold < self.rsi_overbought < 100):
+            raise ValueError(f"Arm {self.name!r}: must satisfy 0 < rsi_oversold < rsi_overbought < 100.")
+        if self.mode is not None and self.mode not in VALID_STRATEGY_MODES:
+            raise ValueError(f"Arm {self.name!r}: invalid mode {self.mode!r}.")
+
+
+def default_arms() -> list[ArmConfig]:
+    return [
+        ArmConfig("conservative", "Conservative (25 / 75)", 25.0, 75.0, "Deepest oversold dips only, patient exits"),
+        ArmConfig("moderate", "Moderate (30 / 70)", 30.0, 70.0, "Classic textbook daily RSI thresholds"),
+        ArmConfig("balanced", "Balanced (35 / 65)", 35.0, 65.0, "Index-tuned pullbacks for broad ETFs"),
+        ArmConfig("growth", "Growth (40 / 65)", 40.0, 65.0, "Active dip buyer on shallow uptrend pullbacks"),
+        ArmConfig("aggressive", "Aggressive (45 / 60)", 45.0, 60.0, "High-frequency swing entries and quick exits"),
+    ]
+
+
+@dataclass
 class BotConfig:
     mode: Literal["paper", "live"] = "paper"
     symbols: list[str] = field(default_factory=lambda: ["SPY", "QQQ", "DIA", "MDY", "IWM"])
@@ -91,6 +119,7 @@ class BotConfig:
     risk: RiskConfig = field(default_factory=RiskConfig)
     schedule: ScheduleConfig = field(default_factory=ScheduleConfig)
     logging: LoggingConfig = field(default_factory=LoggingConfig)
+    arms: list[ArmConfig] = field(default_factory=default_arms)
     alpaca_api_key: str = ""
     alpaca_secret_key: str = ""
 
@@ -103,6 +132,12 @@ class BotConfig:
         self.strategy.validate()
         self.risk.validate()
         self.schedule.validate()
+        seen_arms: set[str] = set()
+        for arm in self.arms:
+            arm.validate()
+            if arm.name in seen_arms:
+                raise ValueError(f"Duplicate arm name: {arm.name!r}")
+            seen_arms.add(arm.name)
 
     @property
     def is_paper(self) -> bool:
@@ -126,6 +161,8 @@ def load_config(config_path: str | Path = "config.yaml", env_path: str | Path | 
     risk_raw = raw.get("risk", {})
     schedule_raw = raw.get("schedule", {})
     logging_raw = raw.get("logging", {})
+    arms_raw = raw.get("arms")
+    arms = [ArmConfig(**a) for a in arms_raw] if arms_raw else default_arms()
 
     mode = raw.get("mode", "paper")
     env_paper = os.getenv("ALPACA_PAPER")
@@ -140,6 +177,7 @@ def load_config(config_path: str | Path = "config.yaml", env_path: str | Path | 
         risk=RiskConfig(**risk_raw),
         schedule=ScheduleConfig(**schedule_raw),
         logging=LoggingConfig(**logging_raw),
+        arms=arms,
         alpaca_api_key=os.getenv("ALPACA_API_KEY", ""),
         alpaca_secret_key=os.getenv("ALPACA_SECRET_KEY", ""),
     )

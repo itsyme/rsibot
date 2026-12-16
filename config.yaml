@@ -60,3 +60,32 @@ schedule:
 logging:
   level: INFO
   trade_log_csv: logs/trades.csv
+
+# 5 parallel aggressiveness arms (each gets its own persistent $100k portfolio under logs/arms/<name>/)
+arms:
+  - name: conservative
+    label: "Conservative (25 / 75)"
+    description: "Deepest oversold dips only, patient exits"
+    rsi_oversold: 25.0
+    rsi_overbought: 75.0
+  - name: moderate
+    label: "Moderate (30 / 70)"
+    description: "Classic textbook daily RSI thresholds"
+    rsi_oversold: 30.0
+    rsi_overbought: 70.0
+  - name: balanced
+    label: "Balanced (35 / 65)"
+    description: "Index-tuned pullbacks for broad ETFs"
+    rsi_oversold: 35.0
+    rsi_overbought: 65.0
+  - name: growth
+    label: "Growth (40 / 65)"
+    description: "Active dip buyer on shallow uptrend pullbacks"
+    rsi_oversold: 40.0
+    rsi_overbought: 65.0
+  - name: aggressive
+    label: "Aggressive (45 / 60)"
+    description: "High-frequency swing entries and quick exits"
+    rsi_oversold: 45.0
+    rsi_overbought: 60.0
+

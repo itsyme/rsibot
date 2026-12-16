@@ -68,12 +68,20 @@ CRON_TZ=America/New_York
 
 Or install [`scripts/rsi-bot.service`](scripts/rsi-bot.service) with `systemd` to keep it running across reboots.
 
-**Option C — Automated via GitHub Actions (`.github/workflows/daily-rsi-bot.yml`):**
-- Runs automatically every weekday at **15:45 US Eastern Time** (handles both EDT and EST, skips closed market days/holidays, and prevents duplicate same-day runs).
-- Commits updated `logs/portfolio_state.json`, `logs/equity_history.csv`, `logs/trades.csv`, and `reports/live_dashboard.html` back to `main` after each trading day so holdings and performance persist long-term.
-- **Zero-config paper mode**: Works out of the box with the persistent local paper broker (`logs/paper_broker.json`).
-- **Alpaca Paper Trading**: Add `ALPACA_API_KEY` and `ALPACA_SECRET_KEY` under **Settings → Secrets and variables → Actions** and the workflow will automatically switch to `--broker alpaca` (paper mode by default).
-- You can also trigger a test run anytime from **Actions → Daily RSI Trading Bot → Run workflow** (with optional `dry_run` and `force_run` toggles).
+**Option C — Automated 5-Arm Experiment via GitHub Actions (`.github/workflows/daily-rsi-bot.yml`):**
+Runs **5 parallel aggressiveness arms** every weekday at **15:45 US Eastern Time** (each with its own persistent \$100,000 portfolio under `logs/arms/<arm>/`):
+
+| Arm | Oversold Buy | Overbought Sell | Profile |
+| :--- | :---: | :---: | :--- |
+| `conservative` | ≤ 25 | ≥ 75 | Deepest dips only, patient exits |
+| `moderate` | ≤ 30 | ≥ 70 | Classic textbook daily RSI |
+| `balanced` | ≤ 35 | ≥ 65 | Index-tuned pullbacks |
+| `growth` | ≤ 40 | ≥ 65 | Active dip buyer on shallow pullbacks |
+| `aggressive` | ≤ 45 | ≥ 60 | High-frequency swing entries & exits |
+
+- Commits updated `logs/arms/` and a unified 5-arm comparison dashboard (`reports/live_dashboard.html`) back to `main` after each trading day.
+- Run locally anytime with `python main.py --broker local run-arms` (or `python main.py arms-report` to refresh the dashboard).
+- Add `ALPACA_API_KEY` and `ALPACA_SECRET_KEY` under **Settings → Secrets and variables → Actions** to use Alpaca's official market clock & historical bars (works out of the box via Yahoo Finance if unset).
 
 ## Running Tests
 ```bash

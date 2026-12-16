@@ -7,10 +7,11 @@ import logging
 import sys
 from pathlib import Path
 
+from bot.arms import run_all_arms
 from bot.backtest import BacktestResult, compare_strategies, fetch_yfinance_bars, generate_demo_bars, run_backtest
 from bot.broker import AlpacaBroker
 from bot.config import BotConfig, load_config
-from bot.dashboard import build_dashboard_payload, export_live_dashboard, render_dashboard_html
+from bot.dashboard import build_dashboard_payload, export_arms_dashboard, export_live_dashboard, render_dashboard_html
 from bot.paper_broker import LocalPaperBroker
 from bot.runner import DailyBotRunner
 
@@ -77,6 +78,28 @@ def main(argv: list[str] | None = None) -> int:
         help="Exit without trading if the US market is currently closed (recommended for cron)",
     )
 
+    p_arms = subparsers.add_parser(
+        "run-arms",
+        help="Run one daily cycle across all 5 aggressiveness arms with isolated persistent portfolios",
+    )
+    p_arms.add_argument("--dry-run", action="store_true", help="Evaluate signals without executing orders or saving state")
+    p_arms.add_argument(
+        "--only-if-open",
+        action="store_true",
+        help="Exit without trading if the US market is currently closed (recommended for scheduled runs)",
+    )
+    p_arms.add_argument("--capital", type=float, default=100_000.0, help="Starting capital per arm (default: 100000)")
+
+    p_arms_rep = subparsers.add_parser(
+        "arms-report",
+        help="Regenerate reports/live_dashboard.html comparing all 5 aggressiveness arms",
+    )
+    p_arms_rep.add_argument(
+        "--output",
+        default="reports/live_dashboard.html",
+        help="Output HTML file path (default: reports/live_dashboard.html)",
+    )
+
     p_run = subparsers.add_parser("run", help="Run continuously, executing once daily before market close")
     p_run.add_argument("--dry-run", action="store_true", help="Evaluate signals without submitting orders")
 
@@ -124,6 +147,36 @@ def main(argv: list[str] | None = None) -> int:
     config = load_config(args.config)
     setup_logging(config.logging.level)
     apply_live_safeguard(config, args.live)
+
+    if args.command == "arms-report":
+        out_path = export_arms_dashboard(config=config, output_path=args.output)
+        print(f"5-arm live dashboard written to {out_path.resolve()}")
+        return 0
+
+    if args.command == "run-arms":
+        summaries = run_all_arms(
+            config=config,
+            initial_cash=args.capital,
+            dry_run=args.dry_run,
+            only_if_market_open=args.only_if_open,
+            use_alpaca_data=(args.broker == "alpaca"),
+        )
+        if not summaries:
+            print("Market closed; skipped all arms.")
+            return 0
+        print(f"\n{'Arm':<24} {'RSI Buy/Sell':<14} {'Equity':>12} {'Cash':>12} {'Open':>5} {'Orders':>7}")
+        print("-" * 78)
+        for s in summaries:
+            print(
+                f"{s.arm.label:<24} "
+                f"{s.arm.rsi_oversold:>4.0f} / {s.arm.rsi_overbought:<7.0f} "
+                f"${s.equity:>11,.2f} "
+                f"${s.cash:>11,.2f} "
+                f"{s.open_positions:>5d} "
+                f"{len(s.actions):>7d}"
+            )
+        print()
+        return 0
 
     if args.command == "live-report":
         out_path = export_live_dashboard(

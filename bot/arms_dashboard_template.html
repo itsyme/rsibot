@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Daily RSI Bot — 5-Arm Live Comparison Dashboard</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div class="max-w-6xl mx-auto px-3 sm:px-6 py-5 space-y-5 min-w-0">
+
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-4 border-b border-[var(--border)]">
+      <div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="text-lg sm:text-xl font-semibold text-[var(--foreground)]">Daily RSI Bot — 5-Arm Live Tracker</h1>
+          <span id="modeBadge" class="text-xs px-2 py-0.5 rounded-full border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] font-medium"></span>
+        </div>
+        <p id="subInfo" class="text-xs text-[var(--muted-foreground)] mt-1"></p>
+      </div>
+    </header>
+
+    <!-- Multi-Arm Comparison Chart -->
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-semibold text-[var(--foreground)]">All 5 Arms — Cumulative Equity Over Time</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">Hover to compare daily equity across aggressiveness levels</p>
+        </div>
+        <div id="chartLegend" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs"></div>
+      </div>
+      <div class="relative w-full h-72 sm:h-80">
+        <canvas id="armsCanvas" class="w-full h-full block"></canvas>
+        <div id="chartTooltip" class="hidden pointer-events-none absolute top-2 left-2 z-10 bg-[var(--card)] border border-[var(--border)] rounded-lg px-3 py-2 text-xs shadow-md space-y-1"></div>
+      </div>
+    </div>
+
+    <!-- Arm Leaderboard -->
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+      <div class="flex items-center justify-between flex-wrap gap-2">
+        <h2 class="text-sm font-semibold text-[var(--foreground)]">Arm Leaderboard</h2>
+        <span class="text-xs text-[var(--muted-foreground)]">Click any arm to inspect its persistent holdings &amp; orders below</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+              <th class="py-2 pr-3 font-medium">Arm</th>
+              <th class="py-2 px-3 font-medium">RSI Buy / Sell</th>
+              <th class="py-2 px-3 font-medium text-right">Equity</th>
+              <th class="py-2 px-3 font-medium text-right">Cum Return</th>
+              <th class="py-2 px-3 font-medium text-right">Latest Day P/L</th>
+              <th class="py-2 px-3 font-medium text-right">Max DD</th>
+              <th class="py-2 px-3 font-medium text-right">Open Holdings</th>
+              <th class="py-2 pl-3 font-medium text-right">Orders</th>
+            </tr>
+          </thead>
+          <tbody id="leaderboardBody" class="divide-y divide-[var(--border)] tabular-nums"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Selected Arm Detail -->
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h2 id="detailTitle" class="text-sm font-semibold text-[var(--foreground)]">Arm Details</h2>
+          <p id="detailSub" class="text-xs text-[var(--muted-foreground)]"></p>
+        </div>
+        <select id="armSelect" class="text-xs rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] px-3 py-1.5"></select>
+      </div>
+
+      <div class="space-y-2">
+        <h3 class="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">Current Persistent Holdings</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+                <th class="py-2 pr-3 font-medium">Symbol</th>
+                <th class="py-2 px-3 font-medium">Entry Date</th>
+                <th class="py-2 px-3 font-medium text-right">Qty</th>
+                <th class="py-2 px-3 font-medium text-right">Avg Entry</th>
+                <th class="py-2 px-3 font-medium text-right">Last Price</th>
+                <th class="py-2 px-3 font-medium text-right">Peak Price</th>
+                <th class="py-2 pl-3 font-medium text-right">Unrealized P/L</th>
+              </tr>
+            </thead>
+            <tbody id="holdingsBody" class="divide-y divide-[var(--border)] tabular-nums"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="space-y-2 pt-2 border-t border-[var(--border)]">
+        <h3 class="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">Recent Orders</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+                <th class="py-2 pr-3 font-medium">Timestamp (UTC)</th>
+                <th class="py-2 px-3 font-medium">Side</th>
+                <th class="py-2 px-3 font-medium">Symbol</th>
+                <th class="py-2 px-3 font-medium text-right">Qty</th>
+                <th class="py-2 px-3 font-medium text-right">Price</th>
+                <th class="py-2 px-3 font-medium text-right">RSI</th>
+                <th class="py-2 pl-3 font-medium">Reason</th>
+              </tr>
+            </thead>
+            <tbody id="ordersBody" class="divide-y divide-[var(--border)] tabular-nums"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    const DATA = __ARMS_DATA__;
+    const COLOR_VARS = ["--chart-1", "--chart-2", "--chart-3", "--chart-4", "--chart-5", "--chart-6"];
+    const fmtMoney = (v) => "$" + Number(v || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const fmtPct = (v) => `${Number(v) > 0 ? "+" : ""}${Number(v || 0).toFixed(2)}%`;
+    const cssVar = (name, fb) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fb;
+
+    let selectedArm = DATA.arms.length ? DATA.arms[0].name : "";
+    let hoverIdx = null;
+
+    document.getElementById("modeBadge").textContent = `Strategy: ${DATA.strategy_mode}`;
+    document.getElementById("subInfo").textContent =
+      `Universe: ${(DATA.symbols || []).join(", ")} · ${DATA.arms.length} arms · Updated ${DATA.generated_at}`;
+
+    const armSelect = document.getElementById("armSelect");
+    DATA.arms.forEach((a) => {
+      const opt = document.createElement("option");
+      opt.value = a.name;
+      opt.textContent = a.label;
+      armSelect.appendChild(opt);
+    });
+    armSelect.addEventListener("change", (e) => { selectedArm = e.target.value; renderDetail(); renderLeaderboard(); });
+
+    function renderLeaderboard() {
+      const tbody = document.getElementById("leaderboardBody");
+      tbody.innerHTML = DATA.arms.map((a, idx) => {
+        const colVar = COLOR_VARS[idx % COLOR_VARS.length];
+        const sel = a.name === selectedArm;
+        const retCls = a.cum_return_pct >= 0 ? "text-[var(--success)]" : "text-[var(--error)]";
+        const dayCls = a.daily_pl >= 0 ? "text-[var(--success)]" : "text-[var(--error)]";
+        return `
+          <tr data-arm="${a.name}" class="cursor-pointer hover:bg-[var(--background)] ${sel ? "bg-[var(--background)] font-medium" : ""}">
+            <td class="py-2.5 pr-3 whitespace-nowrap">
+              <span class="inline-block w-2.5 h-2.5 rounded-full mr-2 align-middle" style="background:var(${colVar})"></span>
+              ${a.label}
+            </td>
+            <td class="py-2.5 px-3 text-[var(--muted-foreground)]">&le; ${a.rsi_oversold} / &ge; ${a.rsi_overbought}</td>
+            <td class="py-2.5 px-3 text-right">${fmtMoney(a.current_equity)}</td>
+            <td class="py-2.5 px-3 text-right ${retCls}">${fmtPct(a.cum_return_pct)}</td>
+            <td class="py-2.5 px-3 text-right ${dayCls}">${a.daily_pl >= 0 ? "+" : ""}${fmtMoney(a.daily_pl)}</td>
+            <td class="py-2.5 px-3 text-right text-[var(--error)]">${Number(a.max_drawdown_pct).toFixed(2)}%</td>
+            <td class="py-2.5 px-3 text-right">${(a.holdings || []).length}</td>
+            <td class="py-2.5 pl-3 text-right">${(a.trades || []).length}</td>
+          </tr>`;
+      }).join("");
+      tbody.querySelectorAll("tr[data-arm]").forEach((tr) => {
+        tr.addEventListener("click", () => {
+          selectedArm = tr.dataset.arm;
+          armSelect.value = selectedArm;
+          renderLeaderboard();
+          renderDetail();
+        });
+      });
+    }
+
+    function renderDetail() {
+      const arm = DATA.arms.find((a) => a.name === selectedArm) || DATA.arms[0];
+      if (!arm) return;
+      document.getElementById("detailTitle").textContent = `${arm.label} — Persistent Portfolio`;
+      document.getElementById("detailSub").textContent = `${arm.description} · Last run: ${arm.last_run_date}`;
+
+      const hBody = document.getElementById("holdingsBody");
+      hBody.innerHTML = (arm.holdings || []).length
+        ? arm.holdings.map((h) => {
+            const pl = Number(h.unrealized_pl || 0);
+            return `<tr>
+              <td class="py-2 pr-3 font-semibold">${h.symbol}</td>
+              <td class="py-2 px-3">${h.entry_date}</td>
+              <td class="py-2 px-3 text-right">${h.qty}</td>
+              <td class="py-2 px-3 text-right">${fmtMoney(h.avg_entry_price)}</td>
+              <td class="py-2 px-3 text-right">${fmtMoney(h.last_price)}</td>
+              <td class="py-2 px-3 text-right">${fmtMoney(h.peak_price)}</td>
+              <td class="py-2 pl-3 text-right font-medium ${pl >= 0 ? "text-[var(--success)]" : "text-[var(--error)]"}">${pl >= 0 ? "+" : ""}${fmtMoney(pl)}</td>
+            </tr>`;
+          }).join("")
+        : `<tr><td colspan="7" class="py-4 text-center text-[var(--muted-foreground)]">No open holdings in this arm.</td></tr>`;
+
+      const oBody = document.getElementById("ordersBody");
+      oBody.innerHTML = (arm.trades || []).length
+        ? arm.trades.slice().reverse().map((o) => `<tr>
+            <td class="py-2 pr-3 whitespace-nowrap text-[var(--muted-foreground)]">${(o.timestamp_utc || "").slice(0, 19).replace("T", " ")}</td>
+            <td class="py-2 px-3 font-semibold ${o.side === "BUY" ? "text-[var(--success)]" : "text-[var(--error)]"}">${o.side}</td>
+            <td class="py-2 px-3 font-semibold">${o.symbol}</td>
+            <td class="py-2 px-3 text-right">${o.qty}</td>
+            <td class="py-2 px-3 text-right">${fmtMoney(o.price)}</td>
+            <td class="py-2 px-3 text-right">${o.rsi || "—"}</td>
+            <td class="py-2 pl-3 text-[var(--muted-foreground)]">${o.reason || ""}</td>
+          </tr>`).join("")
+        : `<tr><td colspan="7" class="py-4 text-center text-[var(--muted-foreground)]">No orders executed yet in this arm.</td></tr>`;
+    }
+
+    function drawChart() {
+      const canvas = document.getElementById("armsCanvas");
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+      const ctx = canvas.getContext("2d");
+      ctx.scale(dpr, dpr);
+
+      const W = rect.width, H = rect.height;
+      const pad = { top: 14, right: 16, bottom: 28, left: 68 };
+      const plotW = Math.max(10, W - pad.left - pad.right);
+      const plotH = Math.max(10, H - pad.top - pad.bottom);
+
+      const series = DATA.arms.map((a, i) => ({
+        label: a.label,
+        color: cssVar(COLOR_VARS[i % COLOR_VARS.length], "#3b82f6"),
+        points: (a.equity_history || []).map((r) => ({ d: r.date, v: Number(r.equity) }))
+      }));
+
+      document.getElementById("chartLegend").innerHTML = series.map((s) => `
+        <span class="inline-flex items-center gap-1.5 text-[var(--foreground)]">
+          <span class="inline-block w-2.5 h-2.5 rounded-full" style="background:${s.color}"></span>${s.label}
+        </span>`).join("");
+
+      ctx.clearRect(0, 0, W, H);
+      ctx.font = "12px ui-sans-serif, system-ui, sans-serif";
+
+      const allVals = series.flatMap((s) => s.points.map((p) => p.v));
+      if (!allVals.length) {
+        ctx.fillStyle = cssVar("--muted-foreground", "#888");
+        ctx.textAlign = "center";
+        ctx.fillText("Run daily cycles to populate multi-arm equity curves", W / 2, H / 2);
+        return;
+      }
+
+      let minV = Math.min(...allVals), maxV = Math.max(...allVals);
+      const margin = (maxV - minV) * 0.1 || 500;
+      minV -= margin; maxV += margin;
+      const nPts = Math.max(...series.map((s) => s.points.length));
+      const xOf = (i) => pad.left + (i / Math.max(1, nPts - 1)) * plotW;
+      const yOf = (v) => pad.top + ((maxV - v) / (maxV - minV)) * plotH;
+
+      ctx.strokeStyle = cssVar("--border", "#333");
+      ctx.fillStyle = cssVar("--muted-foreground", "#888");
+      ctx.textAlign = "right"; ctx.textBaseline = "middle";
+      for (let t = 0; t <= 4; t++) {
+        const frac = t / 4, val = maxV - frac * (maxV - minV), y = pad.top + frac * plotH;
+        ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(W - pad.right, y); ctx.stroke();
+        ctx.fillText(`$${Math.round(val / 1000)}k`, pad.left - 8, y);
+      }
+
+      const refSeries = series.find((s) => s.points.length === nPts) || series[0];
+      ctx.textAlign = "center"; ctx.textBaseline = "top";
+      const xTicks = Math.min(4, Math.max(0, nPts - 1));
+      for (let t = 0; t <= xTicks; t++) {
+        const idx = xTicks ? Math.round((t / xTicks) * (nPts - 1)) : 0;
+        ctx.fillText(refSeries.points[idx].d, xOf(idx), H - pad.bottom + 8);
+      }
+
+      series.forEach((s) => {
+        if (!s.points.length) return;
+        ctx.strokeStyle = s.color; ctx.lineWidth = 2;
+        ctx.beginPath();
+        s.points.forEach((pt, i) => (i === 0 ? ctx.moveTo(xOf(i), yOf(pt.v)) : ctx.lineTo(xOf(i), yOf(pt.v))));
+        ctx.stroke();
+        if (s.points.length <= 30) {
+          s.points.forEach((pt, i) => {
+            ctx.beginPath(); ctx.arc(xOf(i), yOf(pt.v), 3, 0, Math.PI * 2); ctx.fillStyle = s.color; ctx.fill();
+          });
+        }
+      });
+
+      const tooltip = document.getElementById("chartTooltip");
+      if (hoverIdx !== null && hoverIdx >= 0 && hoverIdx < nPts) {
+        const hx = xOf(hoverIdx);
+        ctx.save(); ctx.strokeStyle = cssVar("--muted-foreground", "#888"); ctx.setLineDash([3, 3]);
+        ctx.beginPath(); ctx.moveTo(hx, pad.top); ctx.lineTo(hx, H - pad.bottom); ctx.stroke(); ctx.restore();
+        tooltip.innerHTML = `<div class="font-medium pb-0.5 border-b border-[var(--border)]">${refSeries.points[hoverIdx].d}</div>` +
+          series.map((s) => {
+            const pt = s.points[Math.min(hoverIdx, s.points.length - 1)];
+            return pt ? `<div class="flex items-center justify-between gap-4 tabular-nums">
+              <span class="inline-flex items-center gap-1.5 text-[var(--muted-foreground)]"><span class="w-2 h-2 rounded-full" style="background:${s.color}"></span>${s.label}</span>
+              <span class="font-medium">${fmtMoney(pt.v)}</span>
+            </div>` : "";
+          }).join("");
+        tooltip.classList.remove("hidden");
+        const tipW = tooltip.offsetWidth || 200;
+        tooltip.style.left = `${hx + 12 + tipW > W ? Math.max(8, hx - tipW - 12) : hx + 12}px`;
+      } else {
+        tooltip.classList.add("hidden");
+      }
+    }
+
+    const canvasEl = document.getElementById("armsCanvas");
+    canvasEl.addEventListener("mousemove", (e) => {
+      const rect = canvasEl.getBoundingClientRect();
+      const plotW = Math.max(10, rect.width - 84);
+      const frac = Math.min(1, Math.max(0, (e.clientX - rect.left - 68) / plotW));
+      const maxPts = Math.max(...DATA.arms.map((a) => (a.equity_history || []).length), 1);
+      hoverIdx = Math.round(frac * (maxPts - 1));
+      drawChart();
+    });
+    canvasEl.addEventListener("mouseleave", () => { hoverIdx = null; drawChart(); });
+    window.addEventListener("resize", drawChart);
+    window.addEventListener("themechange", drawChart);
+
+    renderLeaderboard();
+    renderDetail();
+    drawChart();
+  </script>
+</body>
+</html>
