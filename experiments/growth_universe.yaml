@@ -1,0 +1,58 @@
+# Experiment: Growth-Enhanced 12-ETF Universe (Core 8 + SMH, XLK, IGV, VUG) on Floor 52 Recovery
+mode: paper
+
+symbols:
+  - SPY  # S&P 500
+  - QQQ  # Nasdaq-100
+  - IWM  # Russell 2000
+  - EFA  # International Developed
+  - GLD  # Gold
+  - TLT  # 20+ Yr US Treasuries
+  - DBC  # Broad Commodities
+  - UUP  # US Dollar Index
+  - SMH  # Semiconductors
+  - XLK  # US Technology
+  - IGV  # US Tech-Software
+  - VUG  # US Large-Cap Growth
+
+strategy:
+  mode: momentum_pullback
+  rsi_period: 14
+  rsi_oversold: 52.0
+  rsi_overbought: 70.0
+  ceiling_exit_mode: trail_on_ceiling
+  ceiling_stop_pct: 0.09
+  use_trend_filter: true
+  trend_sma_period: 200
+  require_rsi_recovery: true
+
+risk:
+  position_size_pct: 0.25
+  max_open_positions: 4
+  stop_loss_pct: 0.03
+  take_profit_pct: 0.0
+  trailing_stop_pct: 0.08
+  min_order_notional: 50.0
+  allow_fractional: false
+
+arms:
+  - name: g12_tbill
+    label: "12-ETF Growth — Rec + T-Bill"
+    rsi_oversold: 52.0
+    rsi_overbought: 70.0
+    ceiling_exit_mode: trail_on_ceiling
+    ceiling_stop_pct: 0.09
+    max_open_positions: 4
+    position_size_pct: 0.25
+    require_rsi_recovery: true
+    idle_cash_mode: tbill
+  - name: g12_spy
+    label: "12-ETF Growth — Rec + SPY>200"
+    rsi_oversold: 52.0
+    rsi_overbought: 70.0
+    ceiling_exit_mode: trail_on_ceiling
+    ceiling_stop_pct: 0.09
+    max_open_positions: 4
+    position_size_pct: 0.25
+    require_rsi_recovery: true
+    idle_cash_mode: spy_trend_tbill
