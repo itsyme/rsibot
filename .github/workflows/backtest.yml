@@ -27,6 +27,10 @@ on:
         description: "Run split-period & slippage overfitting stress test instead"
         type: boolean
         default: false
+      hourly_test:
+        description: "Run Daily (1d) vs Hourly (1h) RSI comparison (~600 days)"
+        type: boolean
+        default: false
 
 jobs:
   backtest:
@@ -40,7 +44,9 @@ jobs:
       - run: pip install -r requirements.txt
       - name: Run historical backtest on Yahoo Finance daily bars
         run: |
-          if [ "${{ inputs.stress_test }}" = "true" ]; then
+          if [ "${{ inputs.hourly_test }}" = "true" ]; then
+            python scripts/hourly_backtest.py
+          elif [ "${{ inputs.stress_test }}" = "true" ]; then
             python scripts/stress_test.py --config "${{ inputs.config }}"
           else
             START_DATE=$(python -c "from datetime import date, timedelta; print((date.today() - timedelta(days=int('${{ inputs.lookback_days }}'))).isoformat())")
