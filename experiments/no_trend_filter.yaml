@@ -1,0 +1,54 @@
+# Experiment: Disable 200-day SMA trend filter (use_trend_filter: false) on Core 8 ETFs, Floor 52 Recovery
+mode: paper
+
+symbols:
+  - SPY
+  - QQQ
+  - IWM
+  - EFA
+  - GLD
+  - TLT
+  - DBC
+  - UUP
+
+strategy:
+  mode: momentum_pullback
+  rsi_period: 14
+  rsi_oversold: 52.0
+  rsi_overbought: 70.0
+  ceiling_exit_mode: trail_on_ceiling
+  ceiling_stop_pct: 0.09
+  use_trend_filter: false
+  trend_sma_period: 200
+  require_rsi_recovery: true
+
+risk:
+  position_size_pct: 0.25
+  max_open_positions: 4
+  stop_loss_pct: 0.03
+  take_profit_pct: 0.0
+  trailing_stop_pct: 0.08
+  min_order_notional: 50.0
+  allow_fractional: false
+
+arms:
+  - name: nosma_tbill
+    label: "No 200-SMA — Rec + T-Bill"
+    rsi_oversold: 52.0
+    rsi_overbought: 70.0
+    ceiling_exit_mode: trail_on_ceiling
+    ceiling_stop_pct: 0.09
+    max_open_positions: 4
+    position_size_pct: 0.25
+    require_rsi_recovery: true
+    idle_cash_mode: tbill
+  - name: nosma_spy
+    label: "No 200-SMA — Rec + SPY>200"
+    rsi_oversold: 52.0
+    rsi_overbought: 70.0
+    ceiling_exit_mode: trail_on_ceiling
+    ceiling_stop_pct: 0.09
+    max_open_positions: 4
+    position_size_pct: 0.25
+    require_rsi_recovery: true
+    idle_cash_mode: spy_trend_tbill
