@@ -1,6 +1,6 @@
 {
-  "updated_at_utc": "2026-12-17T07:34:47.317330+00:00",
-  "last_run_date": "2026-12-16",
+  "updated_at_utc": "2026-12-17T22:51:10.583270+00:00",
+  "last_run_date": "2026-12-17",
   "symbols": [
     "SPY",
     "QQQ",
@@ -26,11 +26,26 @@
       "initial_equity": 10000.0,
       "peak_equity": 10000.0,
       "cash": 0.0,
-      "last_run_date": "2026-12-16",
+      "last_run_date": "2026-12-17",
       "holdings": {},
       "equity_history": [
         {
           "date": "2026-12-16",
+          "equity": 10000.0,
+          "cash": 0.0,
+          "invested": 10000.0,
+          "unrealized_pl": 0,
+          "daily_pl": 0.0,
+          "daily_return_pct": 0.0,
+          "cum_return_pct": 0.0,
+          "drawdown_pct": 0.0,
+          "open_positions": 0,
+          "orders_today": 0,
+          "holdings": [],
+          "sweep": "BIL"
+        },
+        {
+          "date": "2026-12-17",
           "equity": 10000.0,
           "cash": 0.0,
           "invested": 10000.0,
@@ -66,11 +81,26 @@
       "initial_equity": 10000.0,
       "peak_equity": 10000.0,
       "cash": 0.0,
-      "last_run_date": "2026-12-16",
+      "last_run_date": "2026-12-17",
       "holdings": {},
       "equity_history": [
         {
           "date": "2026-12-16",
+          "equity": 10000.0,
+          "cash": 0.0,
+          "invested": 10000.0,
+          "unrealized_pl": 0,
+          "daily_pl": 0.0,
+          "daily_return_pct": 0.0,
+          "cum_return_pct": 0.0,
+          "drawdown_pct": 0.0,
+          "open_positions": 0,
+          "orders_today": 0,
+          "holdings": [],
+          "sweep": "BIL"
+        },
+        {
+          "date": "2026-12-17",
           "equity": 10000.0,
           "cash": 0.0,
           "invested": 10000.0,
