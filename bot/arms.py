@@ -121,6 +121,21 @@ def _run_single_arm(
             bars = shared_bars.get(symbol, pd.DataFrame())
             has_pos = symbol in holdings
             signal = strategy.evaluate(symbol, bars, has_open_position=has_pos)
+            last_dt = bars.index[-1].strftime("%Y-%m-%d") if not bars.empty else "N/A"
+            sma_txt = f"{signal.trend_sma:.2f}" if signal.trend_sma is not None else "NaN"
+            rsi_txt = f"{signal.rsi:.1f}" if pd.notna(signal.rsi) else "NaN"
+            logger.info(
+                "  [%s] %s (%d bars, last=%s): close=%.2f, sma200=%s, rsi=%s -> %s (%s)",
+                arm.name,
+                symbol,
+                len(bars),
+                last_dt,
+                signal.price,
+                sma_txt,
+                rsi_txt,
+                signal.action.value,
+                signal.reason,
+            )
 
             if has_pos:
                 h = holdings[symbol]
