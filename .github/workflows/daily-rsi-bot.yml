@@ -2,10 +2,12 @@ name: Daily RSI Trading Bot
 
 on:
   schedule:
-    # Runs Mon-Fri near US market close (15:45 ET) across both EDT (19:45 UTC) and EST (20:45 UTC).
-    # Guards against DST overlap, weekends/holidays (--only-if-open), and duplicate same-day runs.
-    - cron: "45 19 * * 1-5"
-    - cron: "45 20 * * 1-5"
+    # Primary: Mon-Fri at 15:15 ET (45-min buffer before 16:00 ET close) across EDT (19:15 UTC) and EST (20:15 UTC).
+    # Backup:  Mon-Fri at 21:15 UTC (16:15 EST / 17:15 EDT) in case GitHub delays/drops the primary cron.
+    # Duplicate same-day runs are prevented by the last_run_date guard in data/portfolio_state.json.
+    - cron: "15 19 * * 1-5"
+    - cron: "15 20 * * 1-5"
+    - cron: "15 21 * * 1-5"
   workflow_dispatch:
     inputs:
       dry_run:
@@ -62,12 +64,13 @@ jobs:
           today_str = now_et.date().isoformat()
 
           should_run = True
-          reason = "Ready to execute all 5 arms"
+          use_only_if_open = not force
+          reason = "Ready to execute live RSI arms"
 
           if event == "schedule":
-              if not (now_et.weekday() < 5 and now_et.hour == 15):
+              if not (now_et.weekday() < 5 and 15 <= now_et.hour <= 17):
                   should_run = False
-                  reason = f"Outside 15:00-16:00 ET window (current ET: {now_et.strftime('%Y-%m-%d %H:%M %Z')})"
+                  reason = f"Outside 15:00-17:59 ET window (current ET: {now_et.strftime('%Y-%m-%d %H:%M %Z')})"
               else:
                   state_file = Path("data/portfolio_state.json")
                   if state_file.exists():
@@ -75,17 +78,22 @@ jobs:
                       if last_run == today_str:
                           should_run = False
                           reason = f"Arms already ran today ({today_str})"
+                  # Backup post-close window (16:00-17:59 ET): allow running on today's official close bar
+                  if should_run and now_et.hour >= 16:
+                      use_only_if_open = False
+                      reason = f"Backup post-close run at {now_et.strftime('%Y-%m-%d %H:%M %Z')}"
           elif not force:
               reason = f"Manual dispatch at {now_et.strftime('%Y-%m-%d %H:%M %Z')}"
 
-          print(f"Guard decision: should_run={should_run} ({reason})")
+          print(f"Guard decision: should_run={should_run}, only_if_open={use_only_if_open} ({reason})")
           with open(os.environ["GITHUB_OUTPUT"], "a") as fh:
               fh.write(f"should_run={'true' if should_run else 'false'}\n")
+              fh.write(f"only_if_open={'true' if use_only_if_open else 'false'}\n")
           EOF
         env:
           INPUT_FORCE_RUN: ${{ inputs.force_run }}
 
-      - name: Run all 5 aggressiveness arms
+      - name: Run live RSI arms
         if: steps.guard.outputs.should_run == 'true'
         run: |
           BROKER="local"
@@ -98,7 +106,7 @@ jobs:
           if [ "${{ inputs.dry_run }}" = "true" ]; then
             FLAGS="$FLAGS --dry-run"
           fi
-          if [ "${{ inputs.force_run }}" != "true" ]; then
+          if [ "${{ steps.guard.outputs.only_if_open }}" = "true" ]; then
             FLAGS="$FLAGS --only-if-open"
           fi
 
@@ -117,13 +125,13 @@ jobs:
           fi
 
           TODAY_ET=$(TZ="America/New_York" date +%Y-%m-%d)
-          git commit -m "chore: daily 5-arm RSI bot update (${TODAY_ET})"
+          git commit -m "chore: daily RSI bot update (${TODAY_ET})"
           git push
 
-      - name: Upload 5-arm live dashboard artifact
+      - name: Upload live dashboard artifact
         if: steps.guard.outputs.should_run == 'true' && hashFiles('reports/live_dashboard.html') != ''
         uses: actions/upload-artifact@v7
         with:
-          name: live-dashboard-5-arms
+          name: live-dashboard
           path: reports/live_dashboard.html
           retention-days: 30
