@@ -1,6 +1,6 @@
 {
-  "updated_at_utc": "2026-12-16T08:31:15.364684+00:00",
-  "last_run_date": null,
+  "updated_at_utc": "2026-12-17T07:34:47.317330+00:00",
+  "last_run_date": "2026-12-16",
   "symbols": [
     "SPY",
     "QQQ",
@@ -25,11 +25,33 @@
       "pause_during_earnings": false,
       "initial_equity": 10000.0,
       "peak_equity": 10000.0,
-      "cash": 10000.0,
-      "last_run_date": null,
+      "cash": 0.0,
+      "last_run_date": "2026-12-16",
       "holdings": {},
-      "equity_history": [],
-      "trades": []
+      "equity_history": [
+        {
+          "date": "2026-12-16",
+          "equity": 10000.0,
+          "cash": 0.0,
+          "invested": 10000.0,
+          "unrealized_pl": 0,
+          "daily_pl": 0.0,
+          "daily_return_pct": 0.0,
+          "cum_return_pct": 0.0,
+          "drawdown_pct": 0.0,
+          "open_positions": 0,
+          "orders_today": 0,
+          "holdings": [],
+          "sweep": "BIL"
+        }
+      ],
+      "trades": [],
+      "sweep": {
+        "symbol": "BIL",
+        "qty": 109.24186,
+        "last_price": 91.54,
+        "market_value": 10000.0
+      }
     },
     "pos_4_recovery_spy": {
       "name": "pos_4_recovery_spy",
@@ -43,11 +65,33 @@
       "pause_during_earnings": false,
       "initial_equity": 10000.0,
       "peak_equity": 10000.0,
-      "cash": 10000.0,
-      "last_run_date": null,
+      "cash": 0.0,
+      "last_run_date": "2026-12-16",
       "holdings": {},
-      "equity_history": [],
-      "trades": []
+      "equity_history": [
+        {
+          "date": "2026-12-16",
+          "equity": 10000.0,
+          "cash": 0.0,
+          "invested": 10000.0,
+          "unrealized_pl": 0,
+          "daily_pl": 0.0,
+          "daily_return_pct": 0.0,
+          "cum_return_pct": 0.0,
+          "drawdown_pct": 0.0,
+          "open_positions": 0,
+          "orders_today": 0,
+          "holdings": [],
+          "sweep": "BIL"
+        }
+      ],
+      "trades": [],
+      "sweep": {
+        "symbol": "BIL",
+        "qty": 109.24186,
+        "last_price": 91.54,
+        "market_value": 10000.0
+      }
     }
   }
 }
