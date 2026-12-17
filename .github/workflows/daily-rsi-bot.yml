@@ -18,6 +18,10 @@ on:
         description: "Run even if US market is currently closed (useful for testing)"
         type: boolean
         default: false
+      trading_date:
+        description: "Optional backfill trading date (YYYY-MM-DD); leave blank for today"
+        type: string
+        default: ""
 
 permissions:
   contents: write
@@ -109,6 +113,9 @@ jobs:
           if [ "${{ steps.guard.outputs.only_if_open }}" = "true" ]; then
             FLAGS="$FLAGS --only-if-open"
           fi
+          if [ -n "${{ inputs.trading_date }}" ]; then
+            FLAGS="$FLAGS --date ${{ inputs.trading_date }}"
+          fi
 
           python main.py --broker "$BROKER" run-arms $FLAGS
 
@@ -124,8 +131,11 @@ jobs:
             exit 0
           fi
 
-          TODAY_ET=$(TZ="America/New_York" date +%Y-%m-%d)
-          git commit -m "chore: daily RSI bot update (${TODAY_ET})"
+          RUN_DATE="${{ inputs.trading_date }}"
+          if [ -z "$RUN_DATE" ]; then
+            RUN_DATE=$(TZ="America/New_York" date +%Y-%m-%d)
+          fi
+          git commit -m "chore: daily RSI bot update (${RUN_DATE})"
           git push
 
       - name: Upload live dashboard artifact

@@ -343,6 +343,9 @@ def run_all_arms(
         return []
 
     today_str = trading_date_override or clock.timestamp.date().isoformat()
+    if trading_date_override is not None and bars_override is None:
+        cutoff = pd.Timestamp(trading_date_override)
+        shared_bars = {sym: df[df.index <= cutoff] for sym, df in shared_bars.items()}
     store = JsonPortfolioStore(store_path)
     data = store.load(config, initial_cash=initial_cash)
 

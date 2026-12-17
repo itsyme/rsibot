@@ -98,6 +98,7 @@ def main(argv: list[str] | None = None) -> int:
         help="Exit without trading if the US market is currently closed (recommended for scheduled runs)",
     )
     p_arms.add_argument("--capital", type=float, default=10_000.0, help="Starting capital per arm (default: 10000)")
+    p_arms.add_argument("--date", default=None, help="Optional trading date override (YYYY-MM-DD) for backfill")
 
     p_arms_rep = subparsers.add_parser(
         "arms-report",
@@ -174,6 +175,7 @@ def main(argv: list[str] | None = None) -> int:
             dry_run=args.dry_run,
             only_if_market_open=args.only_if_open,
             use_alpaca_data=(args.broker == "alpaca"),
+            trading_date_override=args.date,
         )
         if not summaries:
             print("Market closed; skipped all arms.")
