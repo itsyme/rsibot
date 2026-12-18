@@ -1,6 +1,6 @@
 {
-  "updated_at_utc": "2026-12-17T22:51:10.583270+00:00",
-  "last_run_date": "2026-12-17",
+  "updated_at_utc": "2026-12-18T22:51:37.835019+00:00",
+  "last_run_date": "2026-12-18",
   "symbols": [
     "SPY",
     "QQQ",
@@ -24,9 +24,9 @@
       "ceiling_crossunder_rsi": null,
       "pause_during_earnings": false,
       "initial_equity": 10000.0,
-      "peak_equity": 10000.0,
+      "peak_equity": 10003.28,
       "cash": 0.0,
-      "last_run_date": "2026-12-17",
+      "last_run_date": "2026-12-18",
       "holdings": {},
       "equity_history": [
         {
@@ -58,14 +58,29 @@
           "orders_today": 0,
           "holdings": [],
           "sweep": "BIL"
+        },
+        {
+          "date": "2026-12-18",
+          "equity": 10003.28,
+          "cash": 0.0,
+          "invested": 10003.28,
+          "unrealized_pl": 0,
+          "daily_pl": 3.28,
+          "daily_return_pct": 0.033,
+          "cum_return_pct": 0.033,
+          "drawdown_pct": 0.0,
+          "open_positions": 0,
+          "orders_today": 0,
+          "holdings": [],
+          "sweep": "BIL"
         }
       ],
       "trades": [],
       "sweep": {
         "symbol": "BIL",
         "qty": 109.24186,
-        "last_price": 91.54,
-        "market_value": 10000.0
+        "last_price": 91.57,
+        "market_value": 10003.28
       }
     },
     "pos_4_recovery_spy": {
@@ -79,9 +94,9 @@
       "ceiling_crossunder_rsi": null,
       "pause_during_earnings": false,
       "initial_equity": 10000.0,
-      "peak_equity": 10000.0,
+      "peak_equity": 10003.28,
       "cash": 0.0,
-      "last_run_date": "2026-12-17",
+      "last_run_date": "2026-12-18",
       "holdings": {},
       "equity_history": [
         {
@@ -113,14 +128,29 @@
           "orders_today": 0,
           "holdings": [],
           "sweep": "BIL"
+        },
+        {
+          "date": "2026-12-18",
+          "equity": 10003.28,
+          "cash": 0.0,
+          "invested": 10003.28,
+          "unrealized_pl": 0,
+          "daily_pl": 3.28,
+          "daily_return_pct": 0.033,
+          "cum_return_pct": 0.033,
+          "drawdown_pct": 0.0,
+          "open_positions": 0,
+          "orders_today": 0,
+          "holdings": [],
+          "sweep": "BIL"
         }
       ],
       "trades": [],
       "sweep": {
         "symbol": "BIL",
         "qty": 109.24186,
-        "last_price": 91.54,
-        "market_value": 10000.0
+        "last_price": 91.57,
+        "market_value": 10003.28
       }
     }
   }
